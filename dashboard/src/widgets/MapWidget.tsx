@@ -48,7 +48,7 @@ function updateMarker(el: HTMLElement, d: DeviceSummary, selected: boolean) {
   tag.classList.toggle("plate-missing", !d.plate);
   el.classList.toggle("sel", selected);
   el.classList.toggle("stale", freshness(s.at) === "stale");
-  el.title = `${vehicleLabel(d)}${d.name && d.plate ? ` · ${d.name}` : ""} — ${state.label}`;
+  el.title = `${vehicleLabel(d)}${d.name && d.plate ? ` · ${d.name}` : ""} — ${state.label}${d.place ? `\n${d.place}` : ""}`;
   el.setAttribute("aria-label", el.title);
   el.style.zIndex = selected ? "3" : state.gear === "D" ? "2" : "1";
 }

@@ -152,7 +152,7 @@ module.exports = {
     ["h1", "8. Dashboard API (summary)"],
     ["table", ["Endpoint", "Role", "Purpose"], [
       ["POST /api/auth/login", "–", "Email + password → JWT (12 h)"],
-      ["GET /api/me", "any", "Current user"],
+      ["GET /api/me · /api/meta", "any", "Current user · server facts (map-data credit)"],
       ["GET /api/devices · /api/live (WS)", "viewer+", "Fleet list with live state · live updates"],
       ["GET /api/devices/:id · /history · /events · /outages", "viewer+", "Detail, history (auto downsampled), events, offline periods"],
       ["POST /api/devices/:id/commands", "operator+", "Queue a command"],
@@ -162,5 +162,7 @@ module.exports = {
       ["GET/POST /api/users · PATCH /api/users/:id", "admin", "User management"],
     ], [44, 14, 42]],
     ["p", "Errors are `{ \"error\": \"message\" }` with 400, 401, 403, 404, 409 or 500. Viewers get 404 for vehicles not assigned to them."],
+    ["h2", "8.1 Place names"],
+    ["p", "Fleet list, events and offline periods carry `place` (e.g. \"KN 5 Rd, Kimihurura, Kigali\") for the vehicle's position; for events and outages the position is taken from the nearest record within 10 minutes. Names come from a Nominatim-compatible geocoder (`GEOCODER_URL`), are cached forever per ~110 m cell (table `places`), and new lookups are limited system-wide (`GEOCODER_PER_MIN`, default 4/min, ≤ 1/s) to respect the OpenStreetMap usage policy. A name not yet known is `null` and appears on a later refresh. For larger fleets use your own Nominatim (Rwanda extract) or a commercial provider."],
   ],
 };

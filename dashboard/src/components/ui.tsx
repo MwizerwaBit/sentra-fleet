@@ -37,6 +37,12 @@ export function StatTile({ icon, label, value, unit, tone = "accent", progress, 
   );
 }
 
+/** Place name with a pin icon. Shows nothing while the name is not known yet. */
+export function PlaceLine({ place, prefix }: { place?: string | null; prefix?: string }) {
+  if (!place) return null;
+  return <span className="place-line" title={place}><Icon name="gps" size={14} /><span>{prefix ? `${prefix} ` : ""}{place}</span></span>;
+}
+
 export function Chip({ tone = "muted", children }: { tone?: Tone; children: ReactNode }) {
   return <span className={`chip tone-${tone}`}>{children}</span>;
 }

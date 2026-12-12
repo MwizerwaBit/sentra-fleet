@@ -79,6 +79,8 @@ export interface TelemetryStore {
   saveLastState(dev: string, s: LiveSummary): Promise<void>;
   history(dev: string, from: Date, to: Date, stepSec: number): Promise<Record<string, unknown>[]>;
   events(dev: string, from: Date, to: Date): Promise<EventRow[]>;
+  /** Position of the vehicle at (or nearest within 10 min of) each time; null when unknown. */
+  positionsAt(dev: string, times: Date[]): Promise<(LatLon | null)[]>;
   /** Gaps between consecutive records longer than gapS, plus boot/offline events, for outage analysis. */
   outageData(dev: string, from: Date, to: Date, gapS: number): Promise<{ gaps: Gap[]; events: EventRow[] }>;
   purgeOlderThan(days: number): Promise<number>;
@@ -109,4 +111,24 @@ export interface LiveHub {
   fleetSnapshot(): Promise<LiveSummary[]>;
 }
 
-export interface Store extends DeviceRegistry, TelemetryStore, UserStore, AuditLog {}
+export interface LatLon { lat: number; lon: number }
+
+/** A place name for a ~110 m grid cell. */
+export interface Place { key: string; short: string; full: string; source: string }
+
+export interface PlaceStore {
+  getPlaces(keys: string[]): Promise<Map<string, Place>>;
+  putPlaces(places: Place[]): Promise<void>;
+}
+
+/** Turns a position into an address. Nominatim-compatible servers (public OSM, self-hosted, LocationIQ…). */
+export interface Geocoder {
+  readonly source: string;
+  readonly attribution: string;
+  reverse(at: LatLon): Promise<{ short: string; full: string } | null>;
+}
+
+/** Shared rate limit across the whole system (one counter per name). */
+export interface RateGate { take(name: string, perMinute: number): Promise<boolean> }
+
+export interface Store extends DeviceRegistry, TelemetryStore, UserStore, AuditLog, PlaceStore {}

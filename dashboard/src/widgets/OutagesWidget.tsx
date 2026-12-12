@@ -34,7 +34,7 @@ export function OutagesWidget({ selected, fleet }: WidgetProps) {
                     {o.normal ? "Normal" : o.dataKept ? "Data kept on the card and sent later — charts are complete" : "Box was not recording — no data for this period"}
                     {o.detail?.attempts ? ` · ${o.detail.attempts} failed uploads` : ""}
                   </div>
-                  <div className="tl-time">{dateTime(o.from)} · {duration(o.durS)}</div>
+                  <div className="tl-time">{dateTime(o.from)} · {duration(o.durS)}{o.place ? ` · near ${o.place}` : ""}</div>
                 </div>
               </li>
             );

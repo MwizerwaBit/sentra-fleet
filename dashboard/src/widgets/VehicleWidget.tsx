@@ -1,13 +1,15 @@
 /** Selected vehicle at a glance: speed gauge, gear-style state, key numbers and status bars. */
 import type { WidgetProps } from "./types";
 import { SpeedGauge } from "../components/SpeedGauge";
-import { Chip, Empty, PlateTag, StatTile } from "../components/ui";
+import { Chip, Empty, PlaceLine, PlateTag, StatTile } from "../components/ui";
+import { usePlaceAttribution } from "../lib/meta";
 import { ago, batteryPct, fixed, signalPct } from "../lib/format";
 import { vehicleState } from "../lib/text";
 import { csqToDbm } from "@sentra/protocol";
 
 export function VehicleWidget({ fleet, selected, openDevice }: WidgetProps) {
   const d = fleet.find((x) => x.id === selected);
+  const credit = usePlaceAttribution();
   if (!d) return <Empty icon="car">Select a vehicle in the list or on the map.</Empty>;
   const s = d.live;
   const state = vehicleState(s);
@@ -24,6 +26,7 @@ export function VehicleWidget({ fleet, selected, openDevice }: WidgetProps) {
           <h3>{d.name || "Unnamed vehicle"}</h3>
           <Chip tone={state.tone}>{state.label}</Chip>
         </div>
+        <PlaceLine place={d.place} prefix={state.gear === "D" ? "Near" : "At"} />
         <SpeedGauge value={state.tone === "bad" ? null : s?.sp ?? null}>
           <div className="hero-gear" aria-label={`State: ${state.label}`}>
             {["P", "N", "D"].map((g) => <span key={g} className={state.gear === g ? "on" : ""}>{g}</span>)}
@@ -45,6 +48,7 @@ export function VehicleWidget({ fleet, selected, openDevice }: WidgetProps) {
         <StatTile icon="signal" label="Mobile signal" value={dbm ?? "—"} unit={dbm != null ? "dBm" : undefined}
           tone={sig == null ? "muted" : sig < 25 ? "bad" : sig < 50 ? "warn" : "ok"} progress={sig} />
         <button className="btn ghost block" onClick={() => openDevice(d.id)}>Settings, calibration & commands</button>
+        {d.place && credit && <div className="credit">{credit}</div>}
       </div>
     </div>
   );

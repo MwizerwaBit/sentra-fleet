@@ -4,7 +4,7 @@ import { api, can, type DeviceSummary } from "../lib/api";
 import { freshness } from "../lib/fleet";
 import { ago } from "../lib/format";
 import { FRESH_TEXT, FRESH_TONE, vehicleState } from "../lib/text";
-import { Chip, Dot, Empty, PlateTag } from "../components/ui";
+import { Chip, Dot, Empty, PlaceLine, PlateTag } from "../components/ui";
 import { Icon } from "../components/Icon";
 import { useToast } from "../components/Toasts";
 
@@ -41,6 +41,7 @@ export function VehicleList({ fleet, selected, select, me, openDevice }: WidgetP
                   <span title={FRESH_TEXT[f]}><Dot tone={FRESH_TONE[f]} /> {ago(s?.at ?? d.lastSeen)}</span>
                 </div>
               )}
+              {d.status === "approved" && <PlaceLine place={d.place} />}
               {d.silentReason && <div className="vitem-why">{d.silentReason}</div>}
             </div>
             <div className="vitem-act">

@@ -20,7 +20,7 @@ export function EventsWidget({ selected, fleet }: WidgetProps) {
             <div>
               <div className="tl-title">{EVENT_TEXT[e.kind] ?? e.kind}</div>
               {e.data && <div className="tl-detail">{eventDetail(e.kind, e.data)}</div>}
-              <div className="tl-time">{dateTime(e.ts)}</div>
+              <div className="tl-time">{dateTime(e.ts)}{e.place ? ` · ${e.place}` : ""}</div>
             </div>
           </li>
         );

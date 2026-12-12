@@ -11,4 +11,9 @@ export interface Env {
   JWT_SECRET: string;
   PROVISION_KEYS: string;
   BOOTSTRAP_ADMIN?: string;
+  /** Nominatim-compatible server for place names; "off" disables new lookups. */
+  GEOCODER_URL?: string;
+  GEOCODER_PER_MIN?: string;
+  /** Contact shown to the geocoder operator in the User-Agent (OSM policy). */
+  GEOCODER_CONTACT?: string;
 }

@@ -2,6 +2,8 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { createApp } from "../src/app";
 import { MemoryStore } from "../src/adapters/memory/MemoryStore";
 import { MemoryLiveHub } from "../src/adapters/memory/MemoryLiveHub";
+import { MemoryRateGate } from "../src/adapters/memory/MemoryRateGate";
+import { TableGeocoder, KIGALI_PLACES } from "../src/adapters/memory/TableGeocoder";
 
 const DEV = "sb-0123456789ab";
 const PK = "test-provision-key";
@@ -11,6 +13,7 @@ function setup() {
   const hub = new MemoryLiveHub(store);
   const app = createApp(() => ({
     store, hub, jwtSecret: "x".repeat(40), provisionKeys: [PK], bootstrapAdmin: "admin@sentra.rw:admin-password-1", corsOrigin: "*",
+    geocoder: new TableGeocoder(KIGALI_PLACES), gate: new MemoryRateGate(), geocodePerMinute: 60,
   }));
   const call = (method: string, path: string, body?: unknown, headers: Record<string, string> = {}) =>
     app.request(path, { method, headers: { "Content-Type": "application/json", ...headers }, body: body === undefined ? undefined : JSON.stringify(body) });
@@ -89,7 +92,9 @@ describe("device + dashboard flow", () => {
     // plate: normalised, unique, shown in the fleet list
     expect((await t.call("PATCH", `/api/devices/${DEV}`, { plate: "rad123a", name: "Prado TX-L" }, as(admin))).status).toBe(200);
     const listed = await (await t.call("GET", "/api/devices", undefined, as(admin))).json() as any[];
-    expect(listed[0]).toMatchObject({ plate: "RAD 123 A", name: "Prado TX-L" });
+    expect(listed[0]).toMatchObject({ plate: "RAD 123 A", name: "Prado TX-L", place: "KN 2 Ave, Kiyovu, Kigali" });
+    const evs = await (await t.call("GET", `/api/devices/${DEV}/events?from=2025-01-01T00:00:00Z`, undefined, as(admin))).json() as any[];
+    expect(evs.find((e) => e.kind === "boot")?.place).toBe("KN 2 Ave, Kiyovu, Kigali");   // position from the nearest record
     await t.call("POST", "/v1/register", { v: 1, dev: "sb-0123456789ac", fw: "0.1.0", hw: "proto-a" }, { "X-Provision-Key": PK });
     expect((await t.call("PATCH", "/api/devices/sb-0123456789ac", { plate: "RAD 123 A" }, as(admin))).status).toBe(409);
 

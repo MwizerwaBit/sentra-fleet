@@ -9,13 +9,14 @@ import { z } from "zod";
 import {
   Command, DeviceConfig, IngestBatch, RegisterRequest, PROTOCOL_VERSION,
 } from "@sentra/protocol";
-import type { LiveHub, LiveSummary, Store, UserRow } from "./ports";
+import type { Geocoder, LiveHub, LiveSummary, RateGate, Store, UserRow } from "./ports";
 import { randomToken, sha256, hashPassword, verifyPassword } from "./domain/crypto";
 import { deviceFromToken } from "./domain/ingest";
 import { canSeeDevice } from "./domain/rbac";
 import { rawToLitres } from "./domain/fuel";
 import { buildOutages, silentNowReason } from "./domain/outages";
 import { normalizePlate } from "./domain/plate";
+import { PlaceService } from "./domain/places";
 import { issueToken, requirePermission, requireUser, type SessionUser } from "./auth/session";
 
 export interface Deps {
@@ -27,6 +28,10 @@ export interface Deps {
   corsOrigin: string;
   /** Optional: WebSocket live feed (Cloudflare: FleetHub). */
   connectLive?: (req: Request, allowed: string[] | null) => Promise<Response>;
+  /** Optional: place names for positions. Without a geocoder only cached names are shown. */
+  geocoder?: Geocoder | null;
+  gate?: RateGate | null;
+  geocodePerMinute?: number;
   /** Optional: release per-request resources (Workers: close the DB connection). */
   close?: () => Promise<void>;
 }
@@ -34,6 +39,10 @@ export interface Deps {
 type Env = { Variables: { deps: Deps; user: SessionUser } };
 
 const deps = (c: Context<Env>) => c.get("deps");
+const places = (c: Context<Env>) => {
+  const d = deps(c);
+  return new PlaceService(d.store, d.geocoder ?? null, d.gate ?? null, { maxLookupsPerCall: 2, perMinute: d.geocodePerMinute ?? 4 });
+};
 const user = (c: Context<Env>) => c.get("user");
 const json = async <S extends z.ZodTypeAny>(c: Context<Env>, schema: S): Promise<z.output<S>> => {
   const body = await c.req.json().catch(() => null);
@@ -140,14 +149,19 @@ export function createApp(resolve: (c: Context<Env>) => Deps | Promise<Deps>) {
   };
 
   authed.get("/me", (c) => c.json(user(c)));
+  authed.get("/meta", (c) => c.json({ placeAttribution: places(c).attribution }));
 
   // ---- fleet
   authed.get("/devices", requirePermission("fleet.view"), async (c) => {
     const [rows, live] = await Promise.all([deps(c).store.listDevices(), deps(c).hub.fleetSnapshot()]);
     const liveBy = new Map(live.map((s) => [s.dev, s]));
-    const out = rows.filter((d) => canSeeDevice(user(c), d.id)).map((d) => {
-      const s = liveBy.get(d.id) ?? d.lastState;
+    const visible = rows.filter((d) => canSeeDevice(user(c), d.id));
+    const states = visible.map((d) => liveBy.get(d.id) ?? d.lastState);
+    const names = await places(c).names(states.map((s) => (s?.la != null && s.lo != null ? { lat: s.la, lon: s.lo } : null)));
+    const out = visible.map((d, i) => {
+      const s = states[i];
       return {
+        place: names[i],
         id: d.id, name: d.name, plate: d.plate, status: d.status, fw: d.fw, hw: d.hw, lastSeen: s ? new Date(s.at).toISOString() : d.lastSeen,
         live: s ? withLitres(s, d.calibration) : null, calibration: d.calibration, cfgv: d.config.cfgv,
         silentReason: d.status === "approved" ? silentNowReason(s ?? null, d.config.rate.heartbeat_s) : null,
@@ -187,7 +201,10 @@ export function createApp(resolve: (c: Context<Env>) => Deps | Promise<Deps>) {
   authed.get("/devices/:id/events", requirePermission("fleet.view"), async (c) => {
     const d = await mustGet(c, c.req.param("id"));
     const q = z.object({ from: z.coerce.date(), to: z.coerce.date().default(() => new Date()) }).parse(c.req.query());
-    return c.json(await deps(c).store.events(d.id, q.from, q.to));
+    const events = await deps(c).store.events(d.id, q.from, q.to);
+    const at = await deps(c).store.positionsAt(d.id, events.map((e) => new Date(e.ts)));
+    const names = await places(c).names(at);
+    return c.json(events.map((e, i) => ({ ...e, place: names[i] })));
   });
 
   /** Offline periods and their probable reason (box-reported + detected from gaps). */
@@ -196,7 +213,10 @@ export function createApp(resolve: (c: Context<Env>) => Deps | Promise<Deps>) {
     const q = z.object({ from: z.coerce.date(), to: z.coerce.date().default(() => new Date()), normal: z.string().optional().transform((v) => v === "1" || v === "true") }).parse(c.req.query());
     const { gaps, events } = await deps(c).store.outageData(d.id, q.from, q.to, 300);
     const all = buildOutages(gaps, events, { gapS: 300, heartbeatS: d.config.rate.heartbeat_s });
-    return c.json(q.normal ? all : all.filter((o) => !o.normal));
+    const list = q.normal ? all : all.filter((o) => !o.normal);
+    const at = await deps(c).store.positionsAt(d.id, list.map((o) => new Date(o.from)));
+    const names = await places(c).names(at);
+    return c.json(list.map((o, i) => ({ ...o, place: names[i] })));
   });
 
   // ---- admin: approval

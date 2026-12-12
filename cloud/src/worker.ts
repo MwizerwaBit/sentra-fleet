@@ -2,7 +2,8 @@
 import type { Env } from "./env";
 import { createApp, type Deps } from "./app";
 import { PgStore, connect } from "./adapters/postgres/PgStore";
-import { DurableLiveHub } from "./adapters/cloudflare/DurableLiveHub";
+import { DurableLiveHub, DurableRateGate } from "./adapters/cloudflare/DurableLiveHub";
+import { geocoderFrom } from "./adapters/geocoder/fromEnv";
 
 export { DeviceHub, FleetHub } from "./do/hubs";
 
@@ -17,6 +18,9 @@ function makeDeps(env: Env): Deps {
     bootstrapAdmin: env.BOOTSTRAP_ADMIN,
     corsOrigin: env.CORS_ORIGIN || "*",
     connectLive: (req, allowed) => hub.connectLive(req, allowed),
+    geocoder: geocoderFrom(env),
+    gate: new DurableRateGate(env),
+    geocodePerMinute: Number(env.GEOCODER_PER_MIN || "4"),
     close: () => sql.end({ timeout: 2 }),
   };
 }

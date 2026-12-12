@@ -16,14 +16,17 @@ export interface DeviceSummary {
   lastSeen: string | null; live: Live | null; calibration: Calibration; cfgv: number;
   /** Why a vehicle is silent right now (null when online). */
   silentReason?: string | null;
+  /** Place name of the last known position ("KN 5 Rd, Kimihurura"); null until looked up. */
+  place?: string | null;
 }
 export interface Outage {
   from: string; to: string; durS: number; cause: string; text: string;
   dataKept: boolean; normal: boolean; source: "box" | "cloud"; detail?: Record<string, unknown>;
+  place?: string | null;
 }
-export interface DeviceDetail extends Omit<DeviceSummary, "live" | "cfgv" | "silentReason"> { config: DeviceConfig; lastState: Live | null; hasToken: boolean }
+export interface DeviceDetail extends Omit<DeviceSummary, "live" | "cfgv" | "silentReason" | "place"> { config: DeviceConfig; lastState: Live | null; hasToken: boolean }
 export interface HistoryRow { ts: string; tq?: number; delay_s?: number; lat?: number; lon?: number; speed?: number; fuel_raw?: number; fuel_filt?: number; ign?: number; vbat?: number; litres?: number | null }
-export interface EventRow { dev: string; ts: string; kind: string; data?: Record<string, unknown> }
+export interface EventRow { dev: string; ts: string; kind: string; data?: Record<string, unknown>; place?: string | null }
 export interface UserRow { id: string; email: string; name: string; role: Role; devices: string[]; active: boolean }
 
 export const API_BASE: string = (import.meta.env.VITE_API_URL ?? "").replace(/\/$/, "");
@@ -54,6 +57,7 @@ class Api {
 
   login(email: string, password: string) { return this.req<{ token: string; user: UserRow }>("POST", "/api/auth/login", { email, password }); }
   me() { return this.req<Me>("GET", "/api/me"); }
+  meta() { return this.req<{ placeAttribution: string | null }>("GET", "/api/meta"); }
   devices() { return this.req<DeviceSummary[]>("GET", "/api/devices"); }
   device(id: string) { return this.req<DeviceDetail>("GET", `/api/devices/${id}`); }
   history(id: string, from: Date, to = new Date()) {

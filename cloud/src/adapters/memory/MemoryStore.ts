@@ -1,7 +1,7 @@
 /** In-memory Store for tests and quick local demos. Not for production. */
 import { DEFAULT_CONFIG, type DeviceConfig } from "@sentra/protocol";
 import { DEFAULT_CALIBRATION } from "../../domain/fuel";
-import type { AuditEntry, Calibration, DeviceRow, DeviceStatus, EventRow, LiveSummary, Store, TelemetryRow, UserRow } from "../../ports";
+import type { AuditEntry, Calibration, DeviceRow, DeviceStatus, EventRow, LatLon, LiveSummary, Place, Store, TelemetryRow, UserRow } from "../../ports";
 
 export class MemoryStore implements Store {
   devices = new Map<string, DeviceRow>();
@@ -9,6 +9,7 @@ export class MemoryStore implements Store {
   records: TelemetryRow[] = [];
   eventsList: EventRow[] = [];
   audit: AuditEntry[] = [];
+  places = new Map<string, Place>();
 
   async upsertPending(dev: string, fw: string, hw: string) {
     const d = this.devices.get(dev) ?? {
@@ -44,6 +45,16 @@ export class MemoryStore implements Store {
       if ((+rs[i].ts - +rs[i - 1].ts) / 1000 > gapS) gaps.push({ from: rs[i - 1].ts, to: rs[i].ts, prevIgn: rs[i - 1].ign, nextIgn: rs[i].ign });
     return { gaps, events: this.eventsList.filter((e) => e.dev === dev && (e.kind === "boot" || e.kind === "offline") && e.ts >= from && e.ts <= to) };
   }
+  async positionsAt(dev: string, times: Date[]) {
+    const fixes = this.records.filter((r) => r.dev === dev && r.lat != null && r.lon != null);
+    return times.map((t): LatLon | null => {
+      let best: TelemetryRow | null = null;
+      for (const r of fixes) if (Math.abs(+r.ts - +t) <= 600_000 && (!best || Math.abs(+r.ts - +t) < Math.abs(+best.ts - +t))) best = r;
+      return best ? { lat: best.lat!, lon: best.lon! } : null;
+    });
+  }
+  async getPlaces(keys: string[]) { return new Map(keys.filter((k) => this.places.has(k)).map((k) => [k, this.places.get(k)!])); }
+  async putPlaces(places: Place[]) { for (const p of places) if (!this.places.has(p.key)) this.places.set(p.key, p); }
   async purgeOlderThan(days: number) {
     const cut = Date.now() - days * 86400_000, before = this.records.length;
     this.records = this.records.filter((r) => r.ts.getTime() >= cut);

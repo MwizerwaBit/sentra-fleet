@@ -6,6 +6,8 @@ import { serve } from "@hono/node-server";
 import { createApp } from "../src/app";
 import { MemoryStore } from "../src/adapters/memory/MemoryStore";
 import { MemoryLiveHub } from "../src/adapters/memory/MemoryLiveHub";
+import { MemoryRateGate } from "../src/adapters/memory/MemoryRateGate";
+import { KIGALI_PLACES, TableGeocoder } from "../src/adapters/memory/TableGeocoder";
 import { hashPassword, sha256 } from "../src/domain/crypto";
 import { DEFAULT_CONFIG } from "@sentra/protocol";
 
@@ -89,6 +91,7 @@ for (const s of snap) if (s.dev.endsWith("31")) await store.saveLastState(s.dev,
 
 await store.upsertPending("sb-24a1609c3f58", "0.1.0", "proto-a");   // a new box waiting approval
 
-const app = createApp(() => ({ store, hub, jwtSecret: "demo-secret-demo-secret-demo-secret-0000", provisionKeys: ["demo"], corsOrigin: "*" }));
+const app = createApp(() => ({ store, hub, jwtSecret: "demo-secret-demo-secret-demo-secret-0000", provisionKeys: ["demo"], corsOrigin: "*",
+  geocoder: new TableGeocoder(KIGALI_PLACES), gate: new MemoryRateGate(), geocodePerMinute: 600 }));
 serve({ fetch: app.fetch, port: 8787 });
 console.log("demo API on :8787 — admin@sentra.rw / demo-password");
