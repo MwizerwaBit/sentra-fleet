@@ -214,10 +214,13 @@ function eventDetail(kind: string, d: Record<string, any>): string {
   switch (kind) {
     case "boot": return `restart cause: ${RESET_TEXT[d.rr] ?? d.rr ?? "?"}`;
     case "offline": return `${Math.round((d.dur ?? 0) / 60)} min, ${WHY_TEXT[d.why] ?? d.why}, ${d.n ?? 0} failed uploads, data kept`;
-    case "fuel_jump": return `${d.mv > 0 ? "+" : ""}${d.mv} mV (${d.mv < 0 ? "level rose — refuel?" : "level dropped — check for theft"})`;
+    // Sign depends on the sender (on many cars the voltage FALLS as the tank fills), so show the raw change;
+    // the Fuel chart shows the direction in litres once calibrated.
+    case "fuel_jump": return `sender changed ${d.d > 0 ? "+" : ""}${d.d} ${d.src === "obd" ? "‰" : "mV"}${d.parked ? " while parked" : ""} — check the Fuel chart`;
     case "cfg_applied": return `settings v${d.cfgv}`;
     case "low_volt": return `${d.v ?? "?"} V`;
-    case "net_change": return `${d.from ?? "?"} → ${d.to ?? "?"}`;
+    case "net_change": return `now ${({ cell: "4G", wifi: "WiFi", wifi_fb: "WiFi fallback", setup: "WiFi setup", offline: "offline" } as Record<string, string>)[d.to] ?? d.to}`;
+    case "ota_fail": return `error: ${d.e ?? "?"}`;
     default: return Object.entries(d).map(([k, v]) => `${k}: ${v}`).join(", ");
   }
 }

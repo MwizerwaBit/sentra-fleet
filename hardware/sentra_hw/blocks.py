@@ -225,14 +225,20 @@ def usb_uart(rxd0: Net, txd0: Net, en: Net, io0: Net, vbus: Net, v3v3: Net, gnd:
 
 
 # ------------------------------------------------------------------------------------- peripherals
-def gps_socket(gps_txd: Net, gps_rxd: Net, gps_pwr_n: Net, v3v3: Net, gnd: Net):
-    """NEO-6M board socket with a P-MOSFET power switch (LOW = on). GPS is switched off in deep sleep."""
-    vgps = Net("GPS_VCC")
-    q = part(PMOS, "AO3401A", "AO3401A", "GPS power switch")
+def switched_3v3(v3v3: Net, sw3v3: Net, gps_pwr_n: Net, gnd: Net):
+    """
+    Switched 3.3 V rail (P-MOSFET, gate LOW = on) for parts that are only needed while awake:
+    GPS (~45 mA) and CAN transceiver (~10 mA in high-speed mode). Off in deep sleep.
+    """
+    q = part(PMOS, "AO3401A", "AO3401A", "3V3_SW switch: GPS + CAN off in deep sleep")
     v3v3 += q["S"]
-    vgps += q["D"]
+    sw3v3 += q["D"]
     gps_pwr_n += q["G"]
-    decouple(vgps, gnd, "10uF")
+    decouple(sw3v3, gnd, "10uF")
+
+
+def gps_socket(gps_txd: Net, gps_rxd: Net, vgps: Net, gnd: Net):
+    """NEO-6M board socket, powered from the switched 3.3 V rail."""
     from .parts import SOCKET
     j = part(SOCKET(4), "GPS", note="NEO-6M board: 1 VCC, 2 GND, 3 TX, 4 RX (check your board's order)")
     vgps += j[1]

@@ -77,10 +77,12 @@ def main_board():
     # Vehicle inputs
     b.ignition_input(ign_raw, sig["IGN_IN"], v3v3, gnd)
     b.fuel_analog_input(sender, sig["FUEL_ADC"], sig["FUEL_RANGE_A"], sig["FUEL_RANGE_B"], v3v3, gnd)
-    b.can_transceiver(sig["CAN_TX"], sig["CAN_RX"], can_h, can_l, v3v3, gnd)
+    sw3v3 = Net("3V3_SW")                     # off in deep sleep (GPIO0 HIGH)
+    b.switched_3v3(v3v3, sw3v3, sig["GPS_PWR"], gnd)
+    b.can_transceiver(sig["CAN_TX"], sig["CAN_RX"], can_h, can_l, sw3v3, gnd)
 
     # Peripherals
-    b.gps_socket(sig["GPS_RX"], sig["GPS_TX"], sig["GPS_PWR"], v3v3, gnd)
+    b.gps_socket(sig["GPS_RX"], sig["GPS_TX"], sw3v3, gnd)
     b.modem_socket(sig["MODEM_RX"], sig["MODEM_TX"], sig["MODEM_PWRKEY"], v5_bus, gnd)
     b.microsd(sig["SD_CS"], sd_mosi, sd_sck, sd_miso, v3v3, gnd)
     b.status_leds(sig["LED_RED"], sig["LED_BLUE"], sig["LED_GREEN"], gnd)

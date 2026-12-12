@@ -68,7 +68,7 @@ for (const c of cars) {
     { dev: c.id, ts: new Date((now - 1.9 * 3600) * 1000), kind: "boot", data: { rr: "poweron", wake: 0 } } as any,
     { dev: c.id, ts: new Date((now - 1.0 * 3600) * 1000), kind: "offline", data: { to: now - 0.6 * 3600, dur: 1440, why: "no_coverage", n: 17, csq: 99, http: 0 } } as any,
   );
-  if (c.id.endsWith("47")) ev.push({ dev: c.id, ts: new Date((now - 6 * 3600) * 1000), kind: "fuel_jump", data: { mv: -1340 } } as any);
+  if (c.id.endsWith("47")) ev.push({ dev: c.id, ts: new Date((now - 6 * 3600) * 1000), kind: "fuel_jump", data: { d: -1340, src: "adc" } } as any);
   await store.insertEvents(ev);
 
   await hub.ingest({

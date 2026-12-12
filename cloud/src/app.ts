@@ -72,15 +72,15 @@ export function createApp(resolve: (c: Context<Env>) => Deps | Promise<Deps>) {
     if (!deps(c).provisionKeys.includes(key)) return c.json({ error: "bad provision key" }, 403);
     const req = await json(c, RegisterRequest);
     const d = await deps(c).store.upsertPending(req.dev, req.fw, req.hw);
-    if (d.status === "rejected") return c.json({ status: "rejected" }, 403);
-    if (d.status === "pending") return c.json({ status: "pending", retry_s: 300 }, 202);
+    if (d.status === "rejected") return c.json({ state: "rejected" }, 403);
+    if (d.status === "pending") return c.json({ state: "pending", retry: 300 }, 202);
     // Approved: issue a fresh token (old one stops working). Only the hash is stored.
     const token = `${d.id}.${randomToken()}`;
     const hash = await sha256(token);
     await deps(c).store.setTokenHash(d.id, hash);
     await deps(c).hub.provision(d.id, { tokenHash: hash, config: d.config });
     await deps(c).store.write({ userId: null, action: "device.token_issued", target: d.id });
-    return c.json({ status: "approved", token, cfg: d.config });
+    return c.json({ state: "approved", token, cfg: d.config });
   });
 
   const deviceAuth = async (c: Context<Env>) => {

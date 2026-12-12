@@ -76,7 +76,7 @@ GPS (1×4): 1 VCC · 2 GND · 3 TX · 4 RX  ·  Air780 (1×6): 1 VIN 5 V · 2 GN
 | 32 | Ignition (LOW = ON, wakes from sleep) | 36 | Main 5 V ADC (10k/10k) |
 | 33 | WiFi button (wakes from sleep) | 39 | Backup cell ADC (100k/100k, 0 V = no module) |
 | 12 | Reset-settings button (to 3.3 V) | 2 / 15 | Fuel range bits A / B |
-| 27 / 14 / 13 | LED red / blue / green | 0 | GPS power (LOW = on) + BOOT |
+| 27 / 14 / 13 | LED red / blue / green | 0 | GPS + CAN power, rail 3V3_SW (LOW = on) + BOOT |
 | 5, 18, 19, 23 | microSD CS, SCK, MISO, MOSI | 1 / 3 | USB serial (CH340C) |
 
 `build.py` fails if `firmware/include/board.h` (PCB rev A) and this board disagree on any pin or the car-voltage divider.
@@ -123,5 +123,5 @@ There is no drawn schematic (`.kicad_sch`). The Python blocks **are** the schema
 | Footprints | Checked against the official KiCad library (2020 snapshot). Re-check the USB-C and microSD parts you buy match HRO TYPE-C-31-M-12 and Hirose DM3AT |
 
 ## Firmware changes that came with this board
-- `GPS_PWR = 0`: GPS is switched off in deep sleep (saves ~45 mA while parked).
+- `GPS_PWR = 0`: switches the 3V3_SW rail (GPS + CAN transceiver) off in deep sleep (saves ~55 mA while parked).
 - `VBAT_R1/R2 = 100k/10k` on the PCB: reads up to 36 V, so 24 V vehicles are supported.

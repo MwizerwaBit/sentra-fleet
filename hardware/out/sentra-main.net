@@ -228,14 +228,14 @@
       (tstamps "0c087040-611d-5b85-8baf-31d150c035bd"))
     (comp
       (ref "C17")
-      (value "100nF")
-      (description "Ceramic capacitor 0805 X7R")
-      (footprint "Capacitor_SMD:C_0805_2012Metric")
+      (value "10uF")
+      (description "Ceramic capacitor 1206 X7R")
+      (footprint "Capacitor_SMD:C_1206_3216Metric")
       (fields
         (field
-          (name "Description") "Ceramic capacitor 0805 X7R")
+          (name "Description") "Ceramic capacitor 1206 X7R")
         (field
-          (name "Footprint") "Capacitor_SMD:C_0805_2012Metric")
+          (name "Footprint") "Capacitor_SMD:C_1206_3216Metric")
         (field
           (name "Datasheet"))
         (field
@@ -251,14 +251,14 @@
       (tstamps "938f600a-baa0-5dd8-8a76-196ff0fff925"))
     (comp
       (ref "C18")
-      (value "10uF")
-      (description "Ceramic capacitor 1206 X7R")
-      (footprint "Capacitor_SMD:C_1206_3216Metric")
+      (value "100nF")
+      (description "Ceramic capacitor 0805 X7R")
+      (footprint "Capacitor_SMD:C_0805_2012Metric")
       (fields
         (field
-          (name "Description") "Ceramic capacitor 1206 X7R")
+          (name "Description") "Ceramic capacitor 0805 X7R")
         (field
-          (name "Footprint") "Capacitor_SMD:C_1206_3216Metric")
+          (name "Footprint") "Capacitor_SMD:C_0805_2012Metric")
         (field
           (name "Datasheet"))
         (field
@@ -2636,10 +2636,6 @@
         (pin "1")
         (pintype "PASSIVE"))
       (node
-        (ref "C17")
-        (pin "1")
-        (pintype "PASSIVE"))
-      (node
         (ref "C2")
         (pin "1")
         (pintype "PASSIVE"))
@@ -2724,10 +2720,6 @@
         (pin "2")
         (pintype "PASSIVE"))
       (node
-        (ref "U3")
-        (pin "3")
-        (pintype "PASSIVE"))
-      (node
         (ref "U5")
         (pin "16")
         (pintype "PASSIVE"))
@@ -2737,6 +2729,30 @@
         (pintype "PASSIVE")))
     (net
       (code 2)
+      (name "3V3_SW")
+      (class "Default")
+      (node
+        (ref "C17")
+        (pin "1")
+        (pintype "PASSIVE"))
+      (node
+        (ref "C18")
+        (pin "1")
+        (pintype "PASSIVE"))
+      (node
+        (ref "J4")
+        (pin "1")
+        (pintype "PASSIVE"))
+      (node
+        (ref "Q4")
+        (pin "3")
+        (pintype "PASSIVE"))
+      (node
+        (ref "U3")
+        (pin "3")
+        (pintype "PASSIVE")))
+    (net
+      (code 3)
       (name "BATT_ADC")
       (class "Default")
       (node
@@ -2756,7 +2772,7 @@
         (pin "5")
         (pintype "PASSIVE")))
     (net
-      (code 3)
+      (code 4)
       (name "BATT_FUSED")
       (class "Default")
       (node
@@ -2772,7 +2788,7 @@
         (pin "1")
         (pintype "PASSIVE")))
     (net
-      (code 4)
+      (code 5)
       (name "BATT_RAW")
       (class "Default")
       (node
@@ -2784,7 +2800,7 @@
         (pin "1")
         (pintype "PASSIVE")))
     (net
-      (code 5)
+      (code 6)
       (name "BTN_RESET")
       (class "Default")
       (node
@@ -2804,7 +2820,7 @@
         (pin "14")
         (pintype "PASSIVE")))
     (net
-      (code 6)
+      (code 7)
       (name "BTN_RESET_SW")
       (class "Default")
       (node
@@ -2816,7 +2832,7 @@
         (pin "2")
         (pintype "PASSIVE")))
     (net
-      (code 7)
+      (code 8)
       (name "BTN_WIFI")
       (class "Default")
       (node
@@ -2836,7 +2852,7 @@
         (pin "9")
         (pintype "PASSIVE")))
     (net
-      (code 8)
+      (code 9)
       (name "CAN_H")
       (class "Default")
       (node
@@ -2860,7 +2876,7 @@
         (pin "7")
         (pintype "PASSIVE")))
     (net
-      (code 9)
+      (code 10)
       (name "CAN_L")
       (class "Default")
       (node
@@ -2884,7 +2900,7 @@
         (pin "6")
         (pintype "PASSIVE")))
     (net
-      (code 10)
+      (code 11)
       (name "CAN_RX")
       (class "Default")
       (node
@@ -2896,7 +2912,7 @@
         (pin "4")
         (pintype "PASSIVE")))
     (net
-      (code 11)
+      (code 12)
       (name "CAN_TERM")
       (class "Default")
       (node
@@ -2908,7 +2924,7 @@
         (pin "2")
         (pintype "PASSIVE")))
     (net
-      (code 12)
+      (code 13)
       (name "CAN_TX")
       (class "Default")
       (node
@@ -2920,7 +2936,7 @@
         (pin "1")
         (pintype "PASSIVE")))
     (net
-      (code 13)
+      (code 14)
       (name "DTR")
       (class "Default")
       (node
@@ -2936,7 +2952,7 @@
         (pin "13")
         (pintype "PASSIVE")))
     (net
-      (code 14)
+      (code 15)
       (name "EN")
       (class "Default")
       (node
@@ -2960,7 +2976,7 @@
         (pin "3")
         (pintype "PASSIVE")))
     (net
-      (code 15)
+      (code 16)
       (name "FUEL_ADC")
       (class "Default")
       (node
@@ -2980,7 +2996,7 @@
         (pin "6")
         (pintype "PASSIVE")))
     (net
-      (code 16)
+      (code 17)
       (name "FUEL_DIV")
       (class "Default")
       (node
@@ -3004,7 +3020,7 @@
         (pin "1")
         (pintype "PASSIVE")))
     (net
-      (code 17)
+      (code 18)
       (name "FUEL_R2_10k")
       (class "Default")
       (node
@@ -3016,7 +3032,7 @@
         (pin "2")
         (pintype "PASSIVE")))
     (net
-      (code 18)
+      (code 19)
       (name "FUEL_R2_33k")
       (class "Default")
       (node
@@ -3028,7 +3044,7 @@
         (pin "2")
         (pintype "PASSIVE")))
     (net
-      (code 19)
+      (code 20)
       (name "FUEL_RANGE_A")
       (class "Default")
       (node
@@ -3044,7 +3060,7 @@
         (pin "24")
         (pintype "PASSIVE")))
     (net
-      (code 20)
+      (code 21)
       (name "FUEL_RANGE_B")
       (class "Default")
       (node
@@ -3060,7 +3076,7 @@
         (pin "23")
         (pintype "PASSIVE")))
     (net
-      (code 21)
+      (code 22)
       (name "FUEL_SENDER")
       (class "Default")
       (node
@@ -3072,7 +3088,7 @@
         (pin "1")
         (pintype "PASSIVE")))
     (net
-      (code 22)
+      (code 23)
       (name "GND")
       (class "Default")
       (node
@@ -3388,7 +3404,7 @@
         (pin "1")
         (pintype "PASSIVE")))
     (net
-      (code 23)
+      (code 24)
       (name "GPS_PWR")
       (class "Default")
       (node
@@ -3412,7 +3428,7 @@
         (pin "25")
         (pintype "PASSIVE")))
     (net
-      (code 24)
+      (code 25)
       (name "GPS_RX")
       (class "Default")
       (node
@@ -3424,7 +3440,7 @@
         (pin "10")
         (pintype "PASSIVE")))
     (net
-      (code 25)
+      (code 26)
       (name "GPS_TX")
       (class "Default")
       (node
@@ -3434,22 +3450,6 @@
       (node
         (ref "U1")
         (pin "11")
-        (pintype "PASSIVE")))
-    (net
-      (code 26)
-      (name "GPS_VCC")
-      (class "Default")
-      (node
-        (ref "C18")
-        (pin "1")
-        (pintype "PASSIVE"))
-      (node
-        (ref "J4")
-        (pin "1")
-        (pintype "PASSIVE"))
-      (node
-        (ref "Q4")
-        (pin "3")
         (pintype "PASSIVE")))
     (net
       (code 27)

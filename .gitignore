@@ -31,3 +31,4 @@ dashboard/dist/
 hardware/*.erc
 hardware/*.log
 hardware/*_sklib.py
+docs/src/node_modules/
