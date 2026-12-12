@@ -27,3 +27,4 @@ hardware/**/_autosave-*
 # OS
 .DS_Store
 Thumbs.db
+dashboard/dist/
