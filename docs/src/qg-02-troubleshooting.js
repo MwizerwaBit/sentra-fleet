@@ -25,7 +25,7 @@ module.exports = {
     ["leds", [
       ["Red", "Steady", "OK"],
       ["Red", "Two blinks", "Memory card missing or faulty → **C1**"],
-      ["Red", "Fast", "Vehicle battery low (< 11.6 V) → **P2**"],
+      ["Red", "Fast", "Vehicle battery low (< 11.8 V) → **P2**"],
       ["Blue", "Slow", "4G connected — OK"],
       ["Blue", "Double", "WiFi connected — OK"],
       ["Blue", "Fast", "Searching for network (normal up to 2 min) → **N1**"],
@@ -72,7 +72,7 @@ module.exports = {
       ["Network found but no internet", "Buy a data bundle; check APN = internet"],
       ["Server not reachable / error", "Problem on the server side. Tell support"],
       ["Box lost power while engine on", "Check fuse and wiring (P1). Possible tampering"],
-      ["No heartbeat while parked", "Battery disconnected or no coverage where parked"],
+      ["Box stopped recording while parked", "Box unplugged, battery disconnected or tampering"],
     ], [44, 56]],
     ["h", "N2  WiFi setup does not connect"],
     ["steps", [

@@ -33,7 +33,7 @@ module.exports = {
     ["table", ["LED", "Pattern", "Meaning", "What to do"], [
       ["Red", "Steady", "Running normally", "–"],
       ["Red", "Two blinks", "SD card missing or failed (data kept only in memory, max 20 batches)", "Re-seat or replace the microSD card (FAT32)"],
-      ["Red", "Fast", "Vehicle voltage low (below 11.6 V)", "Check battery and wiring at J1 pin 1"],
+      ["Red", "Fast", "Vehicle voltage low (below 11.8 V)", "Check battery and wiring at J1 pin 1"],
       ["Blue", "Slow", "Connected over 4G", "–"],
       ["Blue", "Fast", "Searching: 4G connecting, or WiFi setup window open", "Wait up to 2 minutes; check SIM, antenna, coverage"],
       ["Blue", "Double", "Connected over WiFi (setup session or fallback)", "–"],
@@ -68,7 +68,7 @@ module.exports = {
     ], [14, 66, 20]],
     ["h3", "What a settings reset changes"],
     ["table", ["Reset to defaults", "Kept"], [
-      ["Network settings (APN, setup hotspot, known WiFi)\nIntervals (record, upload, sleep, heartbeat)\nFuel input source, range and filter values\nLED time", "Device ID and access token (the box stays approved)\nAll data on the SD card (queue and logs)\nFirmware version\nCalibration (stored in the cloud)"],
+      ["Network settings (APN, setup hotspot, known WiFi)\nIntervals (record, upload, parked watch)\nFuel input source, range and filter values\nLED time", "Device ID and access token (the box stays approved)\nAll data on the SD card (queue and logs)\nFirmware version\nCalibration (stored in the cloud)"],
     ], [50, 50]],
     ["note", "After a reset the box uses default settings until it next uploads. The cloud still holds the vehicle's settings with a higher version number, so the box downloads them again automatically on its first upload."],
     ["warn", "PCB rev A: do not hold RESET while switching the power on. GPIO12 is read at start-up and the box will not start until the button is released and RST is pressed."],

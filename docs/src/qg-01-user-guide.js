@@ -48,7 +48,7 @@ module.exports = {
       "**Start the vehicle.** The box wakes up by itself within 2 seconds.",
       "**Drive as normal.** The box records every 15 seconds and sends data every minute.",
       "**Park and switch off.** After 10 minutes the box goes to sleep to protect the battery.",
-      "**While parked**, it wakes once an hour to check the fuel and position, then sleeps again.",
+      "**While parked**, it still checks the fuel every minute and the position every 5 minutes, and sends at once if fuel is taken or the car moves.",
     ]],
     ["tip", "Refuelling? Just refuel. The box notices the fuel going up and records it."],
 

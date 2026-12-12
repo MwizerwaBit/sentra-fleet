@@ -4,7 +4,8 @@ export interface Env {
   DEVICE_HUB: DurableObjectNamespace<DeviceHub>;
   FLEET_HUB: DurableObjectNamespace<FleetHub>;
   HYPERDRIVE: Hyperdrive;
-  FILES: R2Bucket;
+  /** Not used yet (firmware images later). */
+  FILES?: R2Bucket;
   FLUSH_SECONDS: string;
   RETENTION_DAYS: string;
   CORS_ORIGIN: string;

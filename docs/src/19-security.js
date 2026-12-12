@@ -60,10 +60,11 @@ module.exports = {
     ["table", ["Tamper action", "How it shows up"], [
       ["Pressing buttons / resetting settings", "Events `btn_wifi`, `btn_led`, `btn_reset` with time and position"],
       ["Cutting the box's power while driving", "Gap in records + `boot` with reset reason `poweron`/`brownout` → \"Power cut while engine on\" in Offline periods. With the backup battery: box keeps running and reports it"],
-      ["Disconnecting power while parked", "Missed heartbeats → \"No heartbeat while parked\""],
+      ["Disconnecting power while parked", "Parked records stop (one per minute) → outage \"Box stopped recording while parked\" with the exact minute"],
       ["Removing the SIM / blocking the antenna", "`offline` event with cause `no_sim` / `no_coverage` / `weak_signal`; data kept on SD"],
       ["Cutting or shorting the fuel sender wire", "Health `fuel.st` = `open` or `over`"],
-      ["Siphoning fuel while parked", "Parked-fuel check at each heartbeat → `fuel_jump` with `parked: 1`"],
+      ["Siphoning fuel while parked", "Fuel checked every minute while parked → `fuel_jump` with `parked: 1`, sent at once"],
+      ["Towing or moving without ignition", "Position checked every 5 min while parked → `move_no_ign`, sent at once"],
       ["Removing the SD card", "Red LED two blinks, `sd_fail` event, health `sd.ok = 0`"],
     ], [36, 64]],
     ["h1", "5. Threat register"],
