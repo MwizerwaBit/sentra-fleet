@@ -9,12 +9,16 @@
 // Values kept during deep sleep (RTC memory).
 RTC_DATA_ATTR static float rtcParkedFuel = NAN;
 RTC_DATA_ATTR static uint32_t rtcHeartbeats = 0;
+RTC_DATA_ATTR static LinkOutage rtcOutage;   // an outage can span deep sleep
+
+static const char* resetReasonName();
 
 SentraApp::SentraApp()
     : adc_(board::FUEL_ADC, board::FUEL_RANGE_A, board::FUEL_RANGE_B),
       obd_(board::CAN_TX, board::CAN_RX),
       net_(cfg_, modem_),
-      cloud_(cfg_, id_) {}
+      cloud_(cfg_, id_),
+      link_(rtcOutage) {}
 
 // =====================================================================================
 void SentraApp::begin() {
@@ -44,7 +48,7 @@ void SentraApp::begin() {
   net_.begin(setupWindow);
   if (setupWindow) leds_.enableFor(max<uint32_t>(2, cfg_.get().net.setupWindowS / 60 + 1));
 
-  event(proto::EV_BOOT, String("{\"rr\":") + (int)esp_reset_reason() + ",\"wake\":" + (int)cause + "}");
+  event(proto::EV_BOOT, String("{\"rr\":\"") + resetReasonName() + "\",\"wake\":" + (int)cause + "}");
   lastBatchMs_ = millis();
 }
 
@@ -157,8 +161,12 @@ void SentraApp::updateLeds() {
 // ===================================================================================== records & uploads
 uint32_t SentraApp::now() {
   uint32_t g = gps_.epoch();
-  if (g) return g;
-  if (haveServerTime_) return (uint32_t)(timeOffset_ + millis() / 1000);
+  if (g) {   // keep the clock running from millis() when GPS time drops (tunnels, garages)
+    timeOffset_ = (int64_t)g - (int64_t)(millis() / 1000);
+    haveClock_ = true;
+    return g;
+  }
+  if (haveClock_) return (uint32_t)(timeOffset_ + millis() / 1000);
   return 0;
 }
 
@@ -179,6 +187,7 @@ void SentraApp::scheduleRecords() {
   Record r;
   r.t = now();
   r.q = tel_.nextSeq();
+  r.u = millis() / 1000;
   r.fix = gps_.hasFix();
   if (r.fix) { r.la = gps_.lat(); r.lo = gps_.lon(); r.sp = gps_.speedKmh(); r.hd = gps_.heading(); r.hp = gps_.hdop(); }
   r.sa = gps_.sats();
@@ -188,6 +197,19 @@ void SentraApp::scheduleRecords() {
   r.vb = pwr_.vehicleV();
   r.m = mode();
   tel_.addRecord(r);
+}
+
+static const char* resetReasonName() {
+  switch (esp_reset_reason()) {
+    case ESP_RST_POWERON: return "poweron";     // box had no power (wire, fuse, battery)
+    case ESP_RST_BROWNOUT: return "brownout";   // supply dipped (cranking, weak converter)
+    case ESP_RST_PANIC: return "panic";         // firmware crash
+    case ESP_RST_INT_WDT: case ESP_RST_TASK_WDT: case ESP_RST_WDT: return "watchdog";
+    case ESP_RST_SW: return "software";         // planned restart (command, OTA)
+    case ESP_RST_DEEPSLEEP: return "deepsleep";
+    case ESP_RST_EXT: return "external";
+    default: return "other";
+  }
 }
 
 void SentraApp::fillHealth(JsonObject h) {
@@ -208,7 +230,7 @@ void SentraApp::fillHealth(JsonObject h) {
   p["vb"] = roundf(pwr_.vehicleV() * 100) / 100;
   if (board::HAS_V5_SENSE) p["v5"] = roundf(pwr_.rail5V() * 100) / 100;
   JsonObject y = h["sys"].to<JsonObject>();
-  y["up"] = millis() / 1000; y["hp"] = ESP.getFreeHeap(); y["rr"] = (int)esp_reset_reason(); y["led"] = leds_.active() ? 1 : 0;
+  y["up"] = millis() / 1000; y["hp"] = ESP.getFreeHeap(); y["rr"] = resetReasonName(); y["led"] = leds_.active() ? 1 : 0;
 }
 
 void SentraApp::scheduleUploads() {
@@ -225,19 +247,45 @@ void SentraApp::scheduleUploads() {
 }
 
 bool SentraApp::deliver(const String& batch) {
+  if (!id_.hasToken()) return false;          // waiting for approval is not an outage
   ITransport* t = net_.transport();
-  if (!t || !id_.hasToken()) return false;
+  if (!t) { linkFailed(nullptr, 0); return false; }
   IngestResult r = cloud_.ingest(*t, batch);
   net_.reportResult(r.delivered);
   if (r.unauthorized) { LOGW("APP", "token rejected -> register again"); id_.clearToken(); return false; }
-  if (!r.delivered) { LOGW("APP", "upload failed http %d", r.status); return false; }
-  if (r.serverTime) { timeOffset_ = (int64_t)r.serverTime - (int64_t)(millis() / 1000); haveServerTime_ = true; }
+  if (!r.delivered) { LOGW("APP", "upload failed http %d", r.status); linkFailed(t, r.status); return false; }
+  if (r.serverTime && !gps_.epoch()) { timeOffset_ = (int64_t)r.serverTime - (int64_t)(millis() / 1000); haveClock_ = true; }
+  linkRecovered();
   if (!markedHealthy_) { ota_.markHealthy(); markedHealthy_ = true; }
   if (r.cfgv && r.cfgv != cfg_.get().cfgv) {
     if (cloud_.fetchConfig(*t)) event(proto::EV_CFG_APPLIED, String("{\"cfgv\":") + cfg_.get().cfgv + "}");
   }
   if (r.commandsJson.length()) runCommands(r.commandsJson);
   return true;
+}
+
+// ------------------------------------------------------------------ outage tracking
+void SentraApp::linkFailed(ITransport* t, int http) {
+  LinkSnapshot s;
+  s.onWifi = net_.onWifi();
+  s.haveTransport = t != nullptr;
+  s.simReady = modem_.simReady();
+  s.registered = modem_.registered();
+  s.bearerUp = modem_.isConnected();
+  s.csq = modem_.csq();
+  s.http = http;
+  LinkFail why = classifyFailure(s);
+  link_.fail(why, now(), millis() / 1000, id_.bootCount(), s.csq, http);
+  LOGW("LINK", "upload failed: %s", linkFailName(why));
+}
+
+void SentraApp::linkRecovered() {
+  char detail[160];
+  uint32_t t = 0, u = 0;
+  if (link_.finish(now(), millis() / 1000, id_.bootCount(), 60, detail, sizeof detail, &t, &u)) {
+    LOGI("LINK", "back online %s", detail);
+    tel_.addEvent(t, proto::EV_OFFLINE, String(detail), u);
+  }
 }
 
 void SentraApp::flushQueue() {

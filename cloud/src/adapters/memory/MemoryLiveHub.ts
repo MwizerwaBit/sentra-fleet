@@ -4,10 +4,10 @@
  */
 import { Command, DEFAULT_CONFIG, DeviceConfig, IngestBatch } from "@sentra/protocol";
 import type { IngestOutcome, LiveHub, LiveSummary, TelemetryStore, EventRow, TelemetryRow } from "../../ports";
-import { batchKey, batchToRows, summarize } from "../../domain/ingest";
+import { batchKey, batchToRows, clockOffset, summarize, type IngestMeta } from "../../domain/ingest";
 import { safeEqual } from "../../domain/crypto";
 
-interface Dev { tokenHash?: string; config: DeviceConfig; cmds: Command[]; recent: string[]; summary: LiveSummary | null }
+interface Dev { tokenHash?: string; config: DeviceConfig; cmds: Command[]; recent: string[]; summary: LiveSummary | null; clocks: Record<number, number> }
 
 export class MemoryLiveHub implements LiveHub {
   private devs = new Map<string, Dev>();
@@ -19,21 +19,24 @@ export class MemoryLiveHub implements LiveHub {
 
   private d(dev: string): Dev {
     let x = this.devs.get(dev);
-    if (!x) { x = { config: DEFAULT_CONFIG, cmds: [], recent: [], summary: null }; this.devs.set(dev, x); }
+    if (!x) { x = { config: DEFAULT_CONFIG, cmds: [], recent: [], summary: null, clocks: {} }; this.devs.set(dev, x); }
     return x;
   }
 
-  async ingest(batch: IngestBatch, tokenHash: string): Promise<IngestOutcome> {
+  async ingest(batch: IngestBatch, tokenHash: string, meta: IngestMeta = {}): Promise<IngestOutcome> {
     const d = this.d(batch.dev);
     if (!d.tokenHash || !safeEqual(d.tokenHash, tokenHash)) return { status: "unauthorized" };
     const key = batchKey(batch);
     if (d.recent.includes(key)) return { status: "duplicate", cfgv: d.config.cfgv, cmd: [] };
     d.recent = [...d.recent.slice(-63), key];
     const now = Date.now();
-    const { records, events } = batchToRows(batch, new Date(now));
+    const found = clockOffset(batch, Math.floor(now / 1000), meta);
+    if (found !== null) d.clocks[batch.boot] = found;
+    if (meta.boot !== undefined && meta.uptime !== undefined && d.clocks[meta.boot] === undefined) d.clocks[meta.boot] = Math.floor(now / 1000) - meta.uptime;
+    const { records, events } = batchToRows(batch, new Date(now), d.clocks[batch.boot] ?? null);
     this.recs.push(...records);
     this.evs.push(...events);
-    d.summary = summarize(batch, d.summary, now);
+    d.summary = summarize(batch, records, d.summary, now);
     for (const l of this.listeners) l(d.summary);
     const cmd = d.cmds; d.cmds = [];
     return { status: "ok", cfgv: d.config.cfgv, cmd };

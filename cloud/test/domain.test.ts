@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 import { rawToLitres } from "../src/domain/fuel";
 import { can, canSeeDevice } from "../src/domain/rbac";
 import { hashPassword, verifyPassword, sha256 } from "../src/domain/crypto";
-import { batchKey, batchToRows, deviceFromToken, summarize } from "../src/domain/ingest";
+import { batchKey, batchToRows, clockOffset, deviceFromToken, summarize } from "../src/domain/ingest";
+import { buildOutages, silentNowReason } from "../src/domain/outages";
 
 const cal = { unit: "mv" as const, tank: 87, points: [[2900, 0], [1500, 43], [300, 87]] as [number, number][] };
 
@@ -68,9 +69,66 @@ describe("ingest", () => {
     const { records } = batchToRows(batch as any, new Date());
     expect(records).toHaveLength(2);
     expect(records[0].ts.getTime()).toBe(1_765_000_000_000);
-    const s = summarize(batch as any, null, 1);
+    const s = summarize(batch as any, records, null, 1);
     expect(s.la).toBe(-1.95);
     expect(s.sp).toBe(12);
     expect(s.ff).toBe(1495);
+  });
+});
+
+describe("late data", () => {
+  const T = 1_765_000_000;
+  const base = { v: 1 as const, dev: "sb-0123456789ab", fw: "0.1.0", boot: 4, net: "cell" as const, cfgv: 0 };
+  it("rebuilds time for records measured without a clock (from uptime)", () => {
+    const b = { ...base, recs: [{ t: 0, u: 100, q: 1, ig: 1 as const, m: "stp" as const }, { t: T + 60, u: 160, q: 2, ig: 1 as const, m: "stp" as const }] };
+    const off = clockOffset(b as any, T + 999, {});
+    expect(off).toBe(T - 100);
+    const { records } = batchToRows(b as any, new Date((T + 999) * 1000), off);
+    expect(records[0].ts.getTime()).toBe(T * 1000);
+    expect(records[0].tq).toBe(1);
+    expect(records[1].tq).toBe(0);
+    expect(records[0].delayS).toBe(999);
+  });
+  it("uses the upload headers when no record has a clock", () => {
+    const b = { ...base, recs: [{ t: 0, u: 40, q: 1, ig: 0 as const, m: "off" as const }] };
+    expect(clockOffset(b as any, T, { uptime: 100, boot: 4 })).toBe(T - 100);
+    expect(clockOffset(b as any, T, { uptime: 100, boot: 5 })).toBeNull();       // different boot: unknown
+  });
+  it("a late batch does not move the vehicle back on the map", () => {
+    const now = { ...base, recs: [{ t: T + 600, u: 700, q: 9, la: -1.9, lo: 30.1, ig: 1 as const, m: "drv" as const, sp: 50 }] };
+    const old = { ...base, recs: [{ t: T, u: 100, q: 2, la: -2.0, lo: 30.0, ig: 1 as const, m: "stp" as const, sp: 0 }] };
+    const s1 = summarize(now as any, batchToRows(now as any, new Date()).records, null, 1000);
+    const s2 = summarize(old as any, batchToRows(old as any, new Date()).records, s1, 2000);
+    expect(s2.la).toBe(-1.9);
+    expect(s2.sp).toBe(50);
+    expect(s2.at).toBe(2000);     // but it does count as contact
+  });
+});
+
+describe("outages", () => {
+  const d = (m: number) => new Date(Date.UTC(2026, 11, 12, 8, m));
+  it("box-reported outage keeps reason and says data was kept", () => {
+    const o = buildOutages([], [{ ts: d(0), kind: "offline", data: { to: d(20).getTime() / 1000, dur: 1200, why: "server_unreachable", n: 14, csq: 19, http: -1 } }]);
+    expect(o[0]).toMatchObject({ cause: "server_unreachable", dataKept: true, durS: 1200, source: "box" });
+  });
+  it("gap while driving + power-on reboot = power cut", () => {
+    const o = buildOutages([{ from: d(0), to: d(30), prevIgn: 1, nextIgn: 1 }], [{ ts: d(29), kind: "boot", data: { rr: "poweron" } }]);
+    expect(o[0].cause).toBe("power_cut");
+    expect(o[0].dataKept).toBe(false);
+  });
+  it("gap while driving without reboot = hang; with panic = crash", () => {
+    expect(buildOutages([{ from: d(0), to: d(30), prevIgn: 1, nextIgn: 1 }], [])[0].cause).toBe("box_hang");
+    expect(buildOutages([{ from: d(0), to: d(30), prevIgn: 1, nextIgn: 1 }], [{ ts: d(30), kind: "boot", data: { rr: "panic" } }])[0].cause).toBe("crash_restart");
+  });
+  it("parked gaps: normal sleep vs missed heartbeat", () => {
+    const sleep = buildOutages([{ from: d(0), to: d(55), prevIgn: 0, nextIgn: 0 }], [], { heartbeatS: 3600 });
+    expect(sleep[0]).toMatchObject({ cause: "parked_sleep", normal: true });
+    const long = buildOutages([{ from: new Date(0 + 1e12), to: new Date(1e12 + 5 * 3600e3), prevIgn: 0, nextIgn: 0 }], [], { heartbeatS: 3600 });
+    expect(long[0].cause).toBe("parked_no_heartbeat");
+  });
+  it("explains a vehicle that is silent now", () => {
+    expect(silentNowReason({ at: Date.now() - 10_000, ig: 1 })).toBeNull();
+    expect(silentNowReason({ at: Date.now() - 600_000, ig: 0 })).toMatch(/sleeping/);
+    expect(silentNowReason({ at: Date.now() - 600_000, ig: 1, h: { cell: { sim: 1, csq: 4 } } })).toMatch(/weak signal/);
   });
 });

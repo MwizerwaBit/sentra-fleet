@@ -27,4 +27,8 @@ constexpr const char* EV_LOW_VOLT = "low_volt";
 constexpr const char* EV_OTA_OK = "ota_ok";
 constexpr const char* EV_OTA_FAIL = "ota_fail";
 constexpr const char* EV_CMD_DONE = "cmd_done";
+constexpr const char* EV_OFFLINE = "offline";   // d: {to, dur, why, n, csq, http}
+// HTTP headers sent with every ingest (let the cloud date records that have t = 0)
+constexpr const char* HDR_UPTIME = "X-Uptime";
+constexpr const char* HDR_BOOT = "X-Boot";
 }  // namespace proto

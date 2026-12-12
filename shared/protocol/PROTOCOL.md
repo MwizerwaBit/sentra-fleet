@@ -40,8 +40,9 @@ Header `Authorization: Bearer <token>`. One request carries a **batch**.
 ### Record (`recs[]`)
 | Key | Meaning | Unit |
 |---|---|---|
-| `t` | GPS time (0 = no GPS time yet; cloud uses arrival time) | s |
+| `t` | Measured time, Unix s. From GPS (works before a position fix), kept running from `millis()` after that. 0 = no clock yet | s |
 | `q` | Sequence number (never repeats within a boot; with `boot` = unique) | – |
+| `u` | Seconds since boot when measured | s |
 | `la` `lo` | Latitude, longitude (omitted when no fix) | ° |
 | `sp` `hd` | Speed, heading | km/h, ° |
 | `sa` `hp` | Satellites, HDOP | – |
@@ -53,8 +54,24 @@ Header `Authorization: Bearer <token>`. One request carries a **batch**.
 
 ### Event (`ev[]`)
 `k` values: `boot`, `ign_on`, `ign_off`, `fuel_jump` (`d.mv` change), `btn_wifi`, `btn_led`, `btn_reset`,
-`cfg_applied`, `net_change`, `sd_fail`, `low_volt`, `ota_ok`, `ota_fail`. Optional `d` object.
-Events always trigger an immediate upload.
+`cfg_applied`, `net_change`, `sd_fail`, `low_volt`, `ota_ok`, `ota_fail`, `cmd_done`, `offline`. Optional `d` object, optional `u` (uptime).
+Events always trigger an immediate upload. The cloud accepts unknown kinds (stored as-is) so new firmware never loses data.
+
+`offline` is sent when uploads work again after failing. `t` = when failures started.
+`d`: `to` (Unix s), `dur` (s), `why` (`no_sim` · `no_coverage` · `weak_signal` · `no_data` · `wifi_lost` · `server_unreachable` · `server_error` · `unknown` — the most frequent cause during the outage), `n` failed attempts, `csq` lowest signal seen, `http` last HTTP status.
+
+### Time of records (late data)
+Data that could not be sent waits on the SD card and is sent later. **Charts always use the measured time `t`, never the arrival time.**
+For records with `t = 0` the cloud works out the time: every ingest carries headers `X-Uptime` (box uptime now, s) and `X-Boot`.
+When `X-Boot` equals the batch `boot`, `clock = arrival − X-Uptime`, and `t = clock + u`. Time quality is stored as `tq`: 0 measured · 1 reconstructed · 2 arrival time (last resort).
+
+### Outages the cloud detects on its own (no data at all)
+| Gap in records | Before | After | Reported as |
+|---|---|---|---|
+| > 5 min | ignition on | `boot` event, reset `poweron`/`brownout` | Power cut to the box while driving (fuse, wiring, tamper) |
+| > 5 min | ignition on | `boot` event, other reset | Box crashed and restarted |
+| > 5 min | ignition on | no reboot | Box stopped recording (hang) |
+| > heartbeat × 1.5 | ignition off | – | No heartbeat while parked: box unpowered or battery disconnected |
 
 ### Health (`h`) — sent with every batch
 ```json

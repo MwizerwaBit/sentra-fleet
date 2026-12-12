@@ -33,9 +33,17 @@ export class MemoryStore implements Store {
   async saveLastState(dev: string, s: LiveSummary) { this.patch(dev, { lastState: s, lastSeen: new Date(s.at).toISOString() }); }
   async history(dev: string, from: Date, to: Date) {
     return this.records.filter((r) => r.dev === dev && r.ts >= from && r.ts <= to)
-      .map((r) => ({ ts: r.ts, lat: r.lat, lon: r.lon, speed: r.speed, fuel_raw: r.fuelRaw, fuel_filt: r.fuelFilt, ign: r.ign }));
+      .sort((a, b) => +a.ts - +b.ts)
+      .map((r) => ({ ts: r.ts, lat: r.lat, lon: r.lon, speed: r.speed, fuel_raw: r.fuelRaw, fuel_filt: r.fuelFilt, ign: r.ign, tq: r.tq, delay_s: r.delayS }));
   }
   async events(dev: string, from: Date, to: Date) { return this.eventsList.filter((e) => e.dev === dev && e.ts >= from && e.ts <= to); }
+  async outageData(dev: string, from: Date, to: Date, gapS: number) {
+    const rs = this.records.filter((r) => r.dev === dev && r.ts >= from && r.ts <= to).sort((a, b) => +a.ts - +b.ts);
+    const gaps = [];
+    for (let i = 1; i < rs.length; i++)
+      if ((+rs[i].ts - +rs[i - 1].ts) / 1000 > gapS) gaps.push({ from: rs[i - 1].ts, to: rs[i].ts, prevIgn: rs[i - 1].ign, nextIgn: rs[i].ign });
+    return { gaps, events: this.eventsList.filter((e) => e.dev === dev && (e.kind === "boot" || e.kind === "offline") && e.ts >= from && e.ts <= to) };
+  }
   async purgeOlderThan(days: number) {
     const cut = Date.now() - days * 86400_000, before = this.records.length;
     this.records = this.records.filter((r) => r.ts.getTime() >= cut);

@@ -35,9 +35,12 @@ RegisterState CloudClient::registerDevice(ITransport& t, const char* fw, const c
 
 IngestResult CloudClient::ingest(ITransport& t, const String& batchJson) {
   IngestResult r;
-  HttpHeader h[] = {{"Authorization", String("Bearer ") + id_.token()}};
+  // Uptime + boot let the cloud date records that were measured before the box had a clock.
+  HttpHeader h[] = {{"Authorization", String("Bearer ") + id_.token()},
+                    {proto::HDR_UPTIME, String(millis() / 1000)},
+                    {proto::HDR_BOOT, String(id_.bootCount())}};
   String resp;
-  r.status = t.request("POST", url(proto::PATH_INGEST), batchJson, h, 1, &resp);
+  r.status = t.request("POST", url(proto::PATH_INGEST), batchJson, h, 3, &resp);
   if (r.status == 401) { r.unauthorized = true; return r; }
   if (r.status == 409) { r.delivered = true; return r; }
   if (r.status < 200 || r.status >= 300) return r;

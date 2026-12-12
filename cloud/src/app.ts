@@ -14,6 +14,7 @@ import { randomToken, sha256, hashPassword, verifyPassword } from "./domain/cryp
 import { deviceFromToken } from "./domain/ingest";
 import { canSeeDevice } from "./domain/rbac";
 import { rawToLitres } from "./domain/fuel";
+import { buildOutages, silentNowReason } from "./domain/outages";
 import { issueToken, requirePermission, requireUser, type SessionUser } from "./auth/session";
 
 export interface Deps {
@@ -94,7 +95,8 @@ export function createApp(resolve: (c: Context<Env>) => Deps | Promise<Deps>) {
     const { dev, hash } = await deviceAuth(c);
     const batch = await json(c, IngestBatch);
     if (batch.dev !== dev) return c.json({ error: "token does not match device" }, 401);
-    const r = await deps(c).hub.ingest(batch, hash);
+    const num = (h: string) => { const v = Number(c.req.header(h)); return Number.isFinite(v) && v >= 0 ? Math.floor(v) : undefined; };
+    const r = await deps(c).hub.ingest(batch, hash, { uptime: num("X-Uptime"), boot: num("X-Boot") });
     if (r.status === "unauthorized") return c.json({ error: "unauthorized" }, 401);
     return c.json({ ok: true, time: Math.floor(Date.now() / 1000), cfgv: r.cfgv, cmd: r.cmd }, r.status === "duplicate" ? 409 : 200);
   });
@@ -147,6 +149,7 @@ export function createApp(resolve: (c: Context<Env>) => Deps | Promise<Deps>) {
       return {
         id: d.id, name: d.name || d.id, status: d.status, fw: d.fw, hw: d.hw, lastSeen: s ? new Date(s.at).toISOString() : d.lastSeen,
         live: s ? withLitres(s, d.calibration) : null, calibration: d.calibration, cfgv: d.config.cfgv,
+        silentReason: d.status === "approved" ? silentNowReason(s ?? null, d.config.rate.heartbeat_s) : null,
       };
     });
     return c.json(out);
@@ -184,6 +187,15 @@ export function createApp(resolve: (c: Context<Env>) => Deps | Promise<Deps>) {
     const d = await mustGet(c, c.req.param("id"));
     const q = z.object({ from: z.coerce.date(), to: z.coerce.date().default(() => new Date()) }).parse(c.req.query());
     return c.json(await deps(c).store.events(d.id, q.from, q.to));
+  });
+
+  /** Offline periods and their probable reason (box-reported + detected from gaps). */
+  authed.get("/devices/:id/outages", requirePermission("fleet.view"), async (c) => {
+    const d = await mustGet(c, c.req.param("id"));
+    const q = z.object({ from: z.coerce.date(), to: z.coerce.date().default(() => new Date()), normal: z.string().optional().transform((v) => v === "1" || v === "true") }).parse(c.req.query());
+    const { gaps, events } = await deps(c).store.outageData(d.id, q.from, q.to, 300);
+    const all = buildOutages(gaps, events, { gapS: 300, heartbeatS: d.config.rate.heartbeat_s });
+    return c.json(q.normal ? all : all.filter((o) => !o.normal));
   });
 
   // ---- admin: approval

@@ -5,10 +5,11 @@ void Telemetry::addRecord(const Record& r) {
   recs_.push_back(r);
 }
 
-void Telemetry::addEvent(uint32_t t, const char* kind, const String& detailJson) {
+void Telemetry::addEvent(uint32_t t, const char* kind, const String& detailJson, uint32_t uptime) {
   if (evs_.size() >= MAX_EVENTS) evs_.erase(evs_.begin());
   Event e;
   e.t = t; e.k = kind; e.d = detailJson;
+  e.u = uptime == UINT32_MAX ? millis() / 1000 : uptime;
   evs_.push_back(e);
   urgent_ = true;   // events always go out immediately
 }
@@ -30,6 +31,7 @@ String Telemetry::takeBatch(const String& dev, const char* fw, uint32_t cfgv, ui
     JsonObject o = a.add<JsonObject>();
     o["t"] = r.t;
     o["q"] = r.q;
+    o["u"] = r.u;
     if (r.fix) {
       o["la"] = serialized(String(r.la, 6));
       o["lo"] = serialized(String(r.lo, 6));
@@ -49,6 +51,7 @@ String Telemetry::takeBatch(const String& dev, const char* fw, uint32_t cfgv, ui
     for (const Event& ev : evs_) {
       JsonObject o = e.add<JsonObject>();
       o["t"] = ev.t;
+      o["u"] = ev.u;
       o["k"] = ev.k;
       if (ev.d.length()) {
         JsonDocument d;

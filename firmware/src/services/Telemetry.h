@@ -6,7 +6,7 @@
 #include <functional>
 
 struct Record {
-  uint32_t t = 0, q = 0;
+  uint32_t t = 0, q = 0, u = 0;   // u = seconds since boot
   bool fix = false;
   double la = 0, lo = 0;
   float sp = 0, hd = 0, hp = 99.9f, fr = NAN, ff = NAN, vb = 0;
@@ -15,7 +15,7 @@ struct Record {
 };
 
 struct Event {
-  uint32_t t = 0;
+  uint32_t t = 0, u = 0;
   const char* k = "";
   String d;   // optional JSON object text, e.g. {"mv":-312}
 };
@@ -27,7 +27,7 @@ class Telemetry {
 
   uint32_t nextSeq() { return seq_++; }
   void addRecord(const Record& r);
-  void addEvent(uint32_t t, const char* kind, const String& detailJson = "");
+  void addEvent(uint32_t t, const char* kind, const String& detailJson = "", uint32_t uptime = UINT32_MAX);
   bool hasUrgent() const { return urgent_; }
   size_t pendingRecords() const { return recs_.size(); }
   size_t pendingEvents() const { return evs_.size(); }

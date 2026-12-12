@@ -77,6 +77,13 @@ describe("device + dashboard flow", () => {
     const list = await (await t.call("GET", "/api/devices", undefined, as(admin))).json() as any[];
     expect(list[0].live.litres).toBeCloseTo(46.85, 1);
 
+    // outage reported by the box shows up with its reason
+    const late = { ...batch(6), ev: [{ t: 1_765_000_000, k: "offline", d: { to: 1_765_000_900, dur: 900, why: "no_coverage", n: 9, csq: 99, http: 0 } }] };
+    expect((await t.call("POST", "/v1/ingest", late, { ...as(token), "X-Uptime": "5000", "X-Boot": "3" })).status).toBe(200);
+    await t.hub.flush();
+    const out = await (await t.call("GET", `/api/devices/${DEV}/outages?from=2025-01-01T00:00:00Z`, undefined, as(admin))).json() as any[];
+    expect(out.find((o) => o.cause === "no_coverage")?.dataKept).toBe(true);
+
     // revoke → old token fails
     await t.call("POST", `/api/devices/${DEV}/revoke`, undefined, as(admin));
     expect((await t.call("POST", "/v1/ingest", batch(5), as(token))).status).toBe(401);

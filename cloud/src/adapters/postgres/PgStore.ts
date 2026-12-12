@@ -63,7 +63,7 @@ export class PgStore implements Store {
   async insertRecords(rows: TelemetryRow[]) {
     if (!rows.length) return;
     const data = rows.map((r) => ({
-      device_id: r.dev, ts: r.ts, received_at: r.receivedAt, boot: r.boot, seq: r.seq,
+      device_id: r.dev, ts: r.ts, received_at: r.receivedAt, boot: r.boot, seq: r.seq, tq: r.tq, delay_s: r.delayS,
       lat: r.lat ?? null, lon: r.lon ?? null, speed: r.speed ?? null, heading: r.heading ?? null,
       sats: r.sats ?? null, hdop: r.hdop ?? null, fuel_raw: r.fuelRaw ?? null, fuel_filt: r.fuelFilt ?? null,
       ign: r.ign, vbat: r.vbat ?? null, mode: r.mode, net: r.net,
@@ -81,14 +81,15 @@ export class PgStore implements Store {
   async history(dev: string, from: Date, to: Date, stepSec: number) {
     if (stepSec <= 0) {
       return await this.sql`
-        select ts, lat, lon, speed, heading, sats, hdop, fuel_raw, fuel_filt, ign, vbat, mode, net
+        select ts, lat, lon, speed, heading, sats, hdop, fuel_raw, fuel_filt, ign, vbat, mode, net, tq, delay_s
         from telemetry where device_id = ${dev} and ts between ${from} and ${to} order by ts limit 20000`;
     }
     // Downsample with core Postgres date_bin (works with or without TimescaleDB).
     return await this.sql`
       select date_bin(${stepSec + " seconds"}::interval, ts, ${from}) as ts,
              avg(lat) as lat, avg(lon) as lon, max(speed) as speed, avg(sats)::int as sats,
-             avg(fuel_raw) as fuel_raw, avg(fuel_filt) as fuel_filt, max(ign) as ign, avg(vbat) as vbat
+             avg(fuel_raw) as fuel_raw, avg(fuel_filt) as fuel_filt, max(ign) as ign, avg(vbat) as vbat,
+             max(tq) as tq, max(delay_s) as delay_s
       from telemetry where device_id = ${dev} and ts between ${from} and ${to}
       group by 1 order by 1 limit 20000`;
   }
@@ -96,6 +97,23 @@ export class PgStore implements Store {
     const rows = await this.sql`select * from events where device_id = ${dev} and ts between ${from} and ${to} order by ts desc limit 2000`;
     return rows.map((r: any) => ({ dev: r.device_id, ts: r.ts, kind: r.kind, data: r.data }));
   }
+  async outageData(dev: string, from: Date, to: Date, gapS: number) {
+    const gaps = await this.sql`
+      select prev_ts as "from", ts as "to", prev_ign as "prevIgn", ign as "nextIgn" from (
+        select ts, ign, lag(ts) over w as prev_ts, lag(ign) over w as prev_ign
+        from telemetry where device_id = ${dev} and ts between ${from} and ${to}
+        window w as (order by ts)
+      ) x where prev_ts is not null and ts - prev_ts > ${gapS + " seconds"}::interval
+      order by ts desc limit 500`;
+    const ev = await this.sql`
+      select * from events where device_id = ${dev} and kind in ('boot', 'offline') and ts between ${from} and ${to}
+      order by ts desc limit 2000`;
+    return {
+      gaps: gaps.map((g: any) => ({ from: new Date(g.from), to: new Date(g.to), prevIgn: g.prevIgn, nextIgn: g.nextIgn })),
+      events: ev.map((r: any) => ({ dev: r.device_id, ts: new Date(r.ts), kind: r.kind, data: r.data })),
+    };
+  }
+
   async purgeOlderThan(days: number) {
     const r = await this.sql`delete from telemetry where ts < now() - ${days + " days"}::interval`;
     return r.count;

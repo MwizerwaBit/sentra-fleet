@@ -6,6 +6,8 @@
  *   - memory/     MemoryLiveHub  (single-process Node server / tests)
  */
 import type { Command, DeviceConfig, Health, IngestBatch } from "@sentra/protocol";
+import type { Gap } from "../domain/outages";
+import type { IngestMeta } from "../domain/ingest";
 
 export type DeviceStatus = "pending" | "approved" | "rejected";
 export type Role = "admin" | "operator" | "viewer";
@@ -43,6 +45,8 @@ export interface LiveSummary {
 
 export interface TelemetryRow {
   dev: string; ts: Date; receivedAt: Date; boot: number; seq: number;
+  tq: 0 | 1 | 2;           // time quality: measured · rebuilt from uptime · arrival time
+  delayS: number;          // how late it arrived (s); > 120 = was stored on SD during an outage
   lat?: number; lon?: number; speed?: number; heading?: number; sats?: number; hdop?: number;
   fuelRaw?: number; fuelFilt?: number; ign: number; vbat?: number; mode: string; net: string;
 }
@@ -74,6 +78,8 @@ export interface TelemetryStore {
   saveLastState(dev: string, s: LiveSummary): Promise<void>;
   history(dev: string, from: Date, to: Date, stepSec: number): Promise<Record<string, unknown>[]>;
   events(dev: string, from: Date, to: Date): Promise<EventRow[]>;
+  /** Gaps between consecutive records longer than gapS, plus boot/offline events, for outage analysis. */
+  outageData(dev: string, from: Date, to: Date, gapS: number): Promise<{ gaps: Gap[]; events: EventRow[] }>;
   purgeOlderThan(days: number): Promise<number>;
 }
 
@@ -94,7 +100,7 @@ export type IngestOutcome =
 
 /** Live, strongly consistent per-device state and command delivery. */
 export interface LiveHub {
-  ingest(batch: IngestBatch, tokenHash: string): Promise<IngestOutcome>;
+  ingest(batch: IngestBatch, tokenHash: string, meta?: IngestMeta): Promise<IngestOutcome>;
   deviceConfig(dev: string, tokenHash: string): Promise<DeviceConfig | null>;
   /** Push token / config / calibration after an admin change. */
   provision(dev: string, p: { tokenHash?: string | null; config?: DeviceConfig }): Promise<void>;

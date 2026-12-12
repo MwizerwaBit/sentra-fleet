@@ -16,6 +16,7 @@
 #include "../services/Telemetry.h"
 #include "../services/CloudClient.h"
 #include "../services/OtaUpdater.h"
+#include "../services/LinkMonitor.h"
 #include "../util/Interval.h"
 
 class SentraApp {
@@ -45,6 +46,8 @@ class SentraApp {
   const char* mode();
   void fillHealth(JsonObject h);
   void event(const char* kind, const String& detail = "");
+  void linkFailed(ITransport* t, int http);
+  void linkRecovered();
 
   // --- modules
   ConfigStore cfg_;
@@ -64,12 +67,13 @@ class SentraApp {
   CloudClient cloud_;
   OtaUpdater ota_;
   FuelFilter filter_;
+  LinkMonitor link_;
 
   // --- timers and state
   Interval fuelTick_{500}, powerTick_{1000}, recordTick_{15000}, queueTick_{3000};
   uint32_t lastBatchMs_ = 0, regNextMs_ = 0, lowVoltSinceMs_ = 0, lowVoltSentMs_ = 0;
-  int64_t timeOffset_ = 0;     // server epoch - millis()/1000
-  bool haveServerTime_ = false, markedHealthy_ = false, inPump_ = false;
+  int64_t timeOffset_ = 0;     // epoch - millis()/1000, learned from GPS or the server
+  bool haveClock_ = false, markedHealthy_ = false, inPump_ = false;
   bool resetArmed_ = false, ledHoldDone_ = false, rebootPending_ = false, wifiWindowPending_ = false;
   bool factoryResetPending_ = false;
   uint32_t cfgRevSeen_ = 0, serverCfgv_ = 0;

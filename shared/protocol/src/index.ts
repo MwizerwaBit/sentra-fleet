@@ -13,8 +13,9 @@ export const Mode = z.enum(["drv", "stp", "off", "prk", "hb"]);
 export type Mode = z.infer<typeof Mode>;
 
 export const Record = z.object({
-  t: z.number().int().nonnegative(),
+  t: z.number().int().nonnegative(),        // Unix time; 0 = box had no clock yet
   q: z.number().int().nonnegative(),
+  u: z.number().int().nonnegative().optional(),   // seconds since boot (lets the cloud fix t = 0)
   la: z.number().min(-90).max(90).optional(),
   lo: z.number().min(-180).max(180).optional(),
   sp: z.number().min(0).max(400).optional(),
@@ -31,11 +32,19 @@ export type TelemetryRecord = z.infer<typeof Record>;
 
 export const EventKind = z.enum([
   "boot", "ign_on", "ign_off", "fuel_jump", "btn_wifi", "btn_led", "btn_reset",
-  "cfg_applied", "net_change", "sd_fail", "low_volt", "ota_ok", "ota_fail", "cmd_done",
+  "cfg_applied", "net_change", "sd_fail", "low_volt", "ota_ok", "ota_fail", "cmd_done", "offline",
 ]);
+/** Why the box could not upload (sent in the "offline" event when the link comes back). */
+export const OfflineReason = z.enum([
+  "no_sim", "no_coverage", "weak_signal", "no_data", "wifi_lost", "server_unreachable", "server_error", "unknown",
+]);
+export type OfflineReason = z.infer<typeof OfflineReason>;
 export const DeviceEvent = z.object({
   t: z.number().int().nonnegative(),
-  k: EventKind,
+  u: z.number().int().nonnegative().optional(),
+  // Any short string is accepted so a newer box never gets its data rejected by an older cloud.
+  // Known kinds: EventKind.
+  k: z.string().min(1).max(24),
   d: z.record(z.string(), z.unknown()).optional(),
 });
 export type DeviceEvent = z.infer<typeof DeviceEvent>;

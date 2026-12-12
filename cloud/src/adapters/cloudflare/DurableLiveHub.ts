@@ -1,6 +1,7 @@
 import type { Command, DeviceConfig, IngestBatch } from "@sentra/protocol";
 import type { Env } from "../../env";
 import type { IngestOutcome, LiveHub, LiveSummary } from "../../ports";
+import type { IngestMeta } from "../../domain/ingest";
 
 /** LiveHub on Cloudflare Durable Objects. */
 export class DurableLiveHub implements LiveHub {
@@ -8,8 +9,8 @@ export class DurableLiveHub implements LiveHub {
   private device(dev: string) { return this.env.DEVICE_HUB.get(this.env.DEVICE_HUB.idFromName(dev)); }
   private fleet() { return this.env.FLEET_HUB.get(this.env.FLEET_HUB.idFromName("fleet")); }
 
-  ingest(batch: IngestBatch, tokenHash: string): Promise<IngestOutcome> {
-    return this.device(batch.dev).ingest(batch, tokenHash) as Promise<IngestOutcome>;
+  ingest(batch: IngestBatch, tokenHash: string, meta?: IngestMeta): Promise<IngestOutcome> {
+    return this.device(batch.dev).ingest(batch, tokenHash, meta) as Promise<IngestOutcome>;
   }
   deviceConfig(dev: string, tokenHash: string): Promise<DeviceConfig | null> {
     return this.device(dev).deviceConfig(tokenHash) as Promise<DeviceConfig | null>;

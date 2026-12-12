@@ -10,7 +10,7 @@ import { DurableObject } from "cloudflare:workers";
 import { Command, DEFAULT_CONFIG, DeviceConfig, IngestBatch } from "@sentra/protocol";
 import type { Env } from "../env";
 import type { IngestOutcome, LiveSummary } from "../ports";
-import { batchKey, batchToRows, summarize } from "../domain/ingest";
+import { batchKey, batchToRows, clockOffset, summarize, type IngestMeta } from "../domain/ingest";
 import { safeEqual } from "../domain/crypto";
 import { PgStore, connect } from "../adapters/postgres/PgStore";
 
@@ -26,7 +26,7 @@ export class DeviceHub extends DurableObject<Env> {
     this.sql.exec(`create table if not exists buf (id integer primary key autoincrement, kind text, body text)`);
   }
 
-  async ingest(batch: IngestBatch, tokenHash: string): Promise<IngestOutcome> {
+  async ingest(batch: IngestBatch, tokenHash: string, meta: IngestMeta = {}): Promise<IngestOutcome> {
     const stored = await this.ctx.storage.get<string>("tokenHash");
     if (!stored || !safeEqual(stored, tokenHash)) return { status: "unauthorized" };
     await this.ctx.storage.put("dev", batch.dev);
@@ -39,13 +39,19 @@ export class DeviceHub extends DurableObject<Env> {
     if (recent.length > RECENT_KEYS) recent.shift();
 
     const now = Date.now();
-    const { records, events } = batchToRows(batch, new Date(now));
+    // Clock per boot (unix = offset + uptime), so records measured with t = 0 get their real time.
+    const clocks = (await this.ctx.storage.get<Record<string, number>>("clocks")) ?? {};
+    const found = clockOffset(batch, Math.floor(now / 1000), meta);
+    if (found !== null) clocks[batch.boot] = found;
+    if (meta.boot !== undefined && meta.uptime !== undefined && clocks[meta.boot] === undefined) clocks[meta.boot] = Math.floor(now / 1000) - meta.uptime;
+    for (const k of Object.keys(clocks).map(Number).sort((a, b) => b - a).slice(8)) delete clocks[k];
+    const { records, events } = batchToRows(batch, new Date(now), clocks[batch.boot] ?? null);
     for (const r of records) this.sql.exec(`insert into buf (kind, body) values ('r', ?)`, JSON.stringify(r));
     for (const e of events) this.sql.exec(`insert into buf (kind, body) values ('e', ?)`, JSON.stringify(e));
 
-    const summary = summarize(batch, (await this.ctx.storage.get<LiveSummary>("summary")) ?? null, now);
+    const summary = summarize(batch, records, (await this.ctx.storage.get<LiveSummary>("summary")) ?? null, now);
     const cmds = (await this.ctx.storage.get<Command[]>("cmds")) ?? [];
-    await this.ctx.storage.put({ recent, summary, cmds: [] });
+    await this.ctx.storage.put({ recent, summary, cmds: [], clocks });
 
     // Live push to dashboards (does not touch the database).
     await this.env.FLEET_HUB.get(this.env.FLEET_HUB.idFromName("fleet")).publish(summary);
