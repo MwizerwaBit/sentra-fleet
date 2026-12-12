@@ -1,0 +1,29 @@
+# PlatformIO / firmware
+firmware/.pio/
+firmware/.vscode/
+firmware/include/secrets.h
+
+# Node
+node_modules/
+dist/
+.wrangler/
+*.local
+.env
+.env.*
+!.env.example
+.dev.vars
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+
+# KiCad backups
+hardware/**/*-backups/
+hardware/**/*.kicad_prl
+hardware/**/fp-info-cache
+hardware/**/_autosave-*
+
+# OS
+.DS_Store
+Thumbs.db
