@@ -1,0 +1,10 @@
+Qty,References,Value,Footprint,Part number,Notes
+1,C1,100uF/50V,CP_Elec_8x10,,
+1,C2,470uF/10V,CP_Elec_8x10,,
+1,D1,SMAJ5.0A,D_SMA,SMAJ5.0A,Clamps if the converter fails high
+1,D2,green,LED_0805_2012Metric,,Power on
+2,H1 H2,M3,MountingHole_3.2mm_M3,,
+1,J1,TO_MAIN,PinHeader_2x05_P2.54mm_Vertical,,"Male 2x5 on the bottom side, plugs into J_PM of the main board"
+1,J2,LM2596_IN,PinHeader_1x02_P2.54mm_Vertical,,To LM2596 board IN+ (1) / IN- (2). 12 V cars: LM2596. 24 V: LM2596HV (60 V)
+1,J3,LM2596_OUT,PinHeader_1x02_P2.54mm_Vertical,,From LM2596 board OUT+ (1) / OUT- (2). SET TRIMMER TO 5.40 V before plugging in
+1,R1,2.2k,R_0805_2012Metric,,

@@ -1,0 +1,25 @@
+Qty,References,Value,Footprint,Part number,Notes
+1,BT1,IFR18650,BatteryHolder_Keystone_1042_1x18650,LiFePO4 IFR18650 1500 mAh,LiFePO4 (3.2 V) ONLY - charger stops at 3.6 V. No under-voltage cut-off on rev A: use a cell with protection
+2,C1 C2,10uF,C_1206_3216Metric,,
+3,C3 C4 C5,22uF,C_1206_3216Metric,,
+1,D1,red,LED_0805_2012Metric,,chrg indicator
+1,D2,green,LED_0805_2012Metric,,done indicator
+1,D3,SS34,D_SMA,SS34,
+2,H1 H2,M3,MountingHole_3.2mm_M3,,
+1,J1,TO_MAIN,JST_XH_B4B-XH-A_1x04_P2.50mm_Vertical,,Cable to J_BAT on the main board (pin 1 to pin 1)
+1,L1,4.7uH,L_7.3x7.3_H4.5,"4.7 uH, Isat >= 4 A",
+1,Q1,AO3400A,SOT-23,AO3400A,…held off while main 5 V is present
+1,R1,2.4k,R_0805_2012Metric,,Charge current = 1.205 V x 1011 / R = 508 mA
+1,R2,6.2k,R_0805_2012Metric,,NTC window: pauses below ~3 C and above ~45 C
+2,R3 R4,1k,R_0805_2012Metric,,
+1,R5,120k,R_0805_2012Metric,,5.4 V: 0.6 * (1 + 120/15)
+1,R6,15k,R_0805_2012Metric,,
+1,R7,100k,R_0805_2012Metric,,Boost on by default…
+1,R8,10k,R_0805_2012Metric,,
+1,R9,100k,R_0805_2012Metric,,
+1,TH1,10k B3950,R_0805_2012Metric,NCP18XH103F03RB (0603) or 0805 equal,Glue against the cell
+1,TP1,TP_CELL,TestPoint_Pad_D1.5mm,,
+1,TP2,TP_5V_BACK,TestPoint_Pad_D1.5mm,,
+1,TP3,TP_GND,TestPoint_Pad_D1.5mm,,
+1,U1,CN3058E,SOIC-8-1EP_3.9x4.9mm_P1.27mm_EP2.29x3mm,CN3058E,
+1,U2,MT3608,SOT-23-6,MT3608,

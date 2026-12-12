@@ -33,6 +33,11 @@ void SentraApp::begin() {
   btnReset_.begin(board::BTN_RESET, board::BTN_RESET_ACTIVE_LOW);
   ign_.begin(board::IGN_IN);
   pwr_.begin(board::VBAT_ADC, board::VBAT_R1, board::VBAT_R2, board::V5_ADC, board::V5_RATIO, board::BATT_ADC);
+  if (board::GPS_PWR >= 0) {   // PCB: GPS has its own power switch (off during deep sleep)
+    gpio_hold_dis((gpio_num_t)board::GPS_PWR);
+    pinMode(board::GPS_PWR, OUTPUT);
+    digitalWrite(board::GPS_PWR, LOW);
+  }
   gps_.begin(board::GPS_RX, board::GPS_TX, board::GPS_BAUD);
   modem_.begin(board::MODEM_RX, board::MODEM_TX, board::MODEM_PWRKEY, board::MODEM_BAUD, [this] { pump(); });
   if (!sd_.begin(board::SD_CS)) event(proto::EV_SD_FAIL);
@@ -384,6 +389,11 @@ void SentraApp::deepSleep() {
   leds_.disable();
   leds_.update();
   Serial.flush();
+  if (board::GPS_PWR >= 0) {   // GPS draws ~45 mA: switch it off and hold the pin through sleep
+    digitalWrite(board::GPS_PWR, HIGH);
+    gpio_hold_en((gpio_num_t)board::GPS_PWR);
+    gpio_deep_sleep_hold_en();
+  }
   rtc_gpio_pullup_en((gpio_num_t)board::IGN_IN);
   rtc_gpio_pulldown_dis((gpio_num_t)board::IGN_IN);
   rtc_gpio_pullup_en((gpio_num_t)board::BTN_WIFI);

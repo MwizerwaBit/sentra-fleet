@@ -116,7 +116,7 @@ const SECTIONS: { title: string; fields: Field[] }[] = [
   ] },
   { title: "Fuel input", fields: [
     { p: ["fuel", "src"], label: "Source", options: [["adc", "Analog sender wire"], ["obd", "OBD-II (CAN)"]] },
-    { p: ["fuel", "range"], label: "Input range (PCB only)", hint: "Prototype board has a fixed divider", options: [["0", "0 – 10 V (low-voltage senders)"], ["1", "0 – 20 V (12 V cars)"], ["2", "0 – 40 V (24 V trucks)"], ["3", "0 – 53 V (max)"]] },
+    { p: ["fuel", "range"], label: "Input range (PCB only)", hint: "Prototype board has a fixed divider", options: [["0", "0 – 10 V (low-voltage senders)"], ["1", "0 – 20 V (12 V cars)"], ["2", "0 – 43 V (24 V trucks)"], ["3", "0 – 50 V (max)"]] },
     { p: ["fuel", "r1"], label: "Divider R1 (Ω)", type: "number" },
     { p: ["fuel", "r2"], label: "Divider R2 (Ω)", type: "number" },
     { p: ["fuel", "stop_win_s"], label: "Stopped: median window (s)", type: "number" },
