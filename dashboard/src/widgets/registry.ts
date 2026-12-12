@@ -8,7 +8,7 @@ import { FleetListWidget, KpiWidget } from "./fleetWidgets";
 import { EventsWidget, FuelChartWidget, HealthWidget, OutagesWidget, SpeedChartWidget } from "./deviceWidgets";
 
 export const WIDGETS: WidgetDef[] = [
-  { type: "kpi", title: "Fleet summary", description: "Counts: vehicles, online, moving, fuel, approvals", w: 12, h: 2, minH: 2, component: KpiWidget },
+  { type: "kpi", title: "Fleet summary", description: "Counts: vehicles, online, moving, fuel, approvals", w: 12, h: 3, minH: 3, component: KpiWidget },
   { type: "map", title: "Live map", description: "Every vehicle's last position", w: 7, h: 9, minW: 3, minH: 4, component: MapWidget },
   { type: "fleet", title: "Vehicles", description: "List with state, speed, fuel; approve new boxes", w: 5, h: 9, minW: 4, minH: 3, component: FleetListWidget },
   { type: "fuel", title: "Fuel", description: "Fuel level over time (litres after calibration)", w: 6, h: 7, minW: 4, minH: 4, perDevice: true, component: FuelChartWidget },

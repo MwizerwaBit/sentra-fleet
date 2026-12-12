@@ -15,7 +15,7 @@ const ROW = 40;
 interface Item { i: string; type: string; x: number; y: number; w: number; h: number; collapsed?: boolean; fullH?: number }
 
 const DEFAULT: Item[] = [
-  { i: "kpi", type: "kpi", x: 0, y: 0, w: 12, h: 2 },
+  { i: "kpi", type: "kpi", x: 0, y: 0, w: 12, h: 3 },
   { i: "map", type: "map", x: 0, y: 2, w: 7, h: 9 },
   { i: "fleet", type: "fleet", x: 7, y: 2, w: 5, h: 9 },
   { i: "fuel", type: "fuel", x: 0, y: 11, w: 7, h: 7 },

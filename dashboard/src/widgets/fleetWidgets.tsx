@@ -23,16 +23,18 @@ export function FleetListWidget({ fleet, selected, select, me, openDevice }: Wid
           const f = freshness(s?.at);
           return (
             <tr key={d.id} className={d.id === selected ? "sel" : ""} onClick={() => select(d.id)}>
-              <td><span className={`dot ${f}`} /> {d.name}<div className="sub">{d.id}</div></td>
-              <td>{d.status !== "approved" ? <span className={`tag ${d.status}`}>{d.status}</span> : s ? (s.ig ? ((s.sp ?? 0) > 3 ? "Driving" : "Idle") : "Parked") : "—"}</td>
-              <td>{s?.sp != null ? `${Math.round(s.sp)} km/h` : "—"}</td>
-              <td>{s?.litres != null ? `${s.litres.toFixed(0)} L` : s?.ff != null ? `${Math.round(s.ff)} mV` : "—"}</td>
+              <td><span className={`dot ${f}`} /> {d.name === d.id ? "New box" : d.name}<div className="sub">{d.id}</div></td>
+              <td className="nw">{d.status !== "approved" ? <span className={`tag ${d.status}`}>{d.status}</span>
+                : !s ? "—" : f === "stale" ? <span className="tag stale">No contact</span>
+                : s.ig ? ((s.sp ?? 0) > 3 ? "Driving" : "Idle") : "Parked"}</td>
+              <td className="nw num">{s?.sp != null && f !== "stale" ? `${Math.round(s.sp)} km/h` : "—"}</td>
+              <td className="nw num">{s?.litres != null ? `${s.litres.toFixed(0)} L` : s?.ff != null ? `${Math.round(s.ff)} mV` : "—"}</td>
               <td title={d.silentReason ?? ""}>{ago(s?.at ?? d.lastSeen)}{d.silentReason && <div className="sub why">{d.silentReason}</div>}</td>
               <td className="act">
                 {d.status === "pending" && can(me.role, "approve") && (
                   <button className="btn sm" onClick={(e) => { e.stopPropagation(); api.approve(d.id).then(() => alert("Approved. The box gets its token on its next try (within 5 min).")); }}>Approve</button>
                 )}
-                <button className="btn sm ghost" onClick={(e) => { e.stopPropagation(); openDevice(d.id); }}>Open</button>
+                <button className="btn sm ghost" title="Open vehicle page" onClick={(e) => { e.stopPropagation(); openDevice(d.id); }}><span className="full">Open</span><span className="short">›</span></button>
               </td>
             </tr>
           );

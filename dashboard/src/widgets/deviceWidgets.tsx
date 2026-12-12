@@ -68,6 +68,11 @@ function splitLate<T>(rows: HistoryRow[], pick: (r: HistoryRow) => T, name: stri
   ];
 }
 
+/** Legend without the helper "Offline" series; adds the "sent late" entry only when there is late data. */
+function legendFor(rows: HistoryRow[], main: string, others: string[]) {
+  return [main, ...(rows.some(isLate) ? [`${main} — sent late`] : []), ...others];
+}
+
 /** Shaded bands on charts: grey = no data (box off/no power), amber = data kept on SD and sent late. */
 function outageBands(list: Outage[]) {
   return {
@@ -104,7 +109,7 @@ export function FuelChartWidget({ selected, fleet }: WidgetProps) {
     color: SERIES,
     grid: { left: 48, right: 48, top: 28, bottom: 48 },
     tooltip: { trigger: "axis" },
-    legend: { top: 0, right: 0, textStyle: { fontSize: 11 } },
+    legend: { top: 0, right: 0, textStyle: { fontSize: 11 }, data: legendFor(rows, hasLitres ? "Fuel (L)" : "Filtered (mV)", hasLitres ? ["Engine on"] : ["Raw (mV)", "Engine on"]) },
     dataZoom: [{ type: "inside" }, { type: "slider", height: 16, bottom: 8 }],
     xAxis: { type: "time" },
     yAxis: [
@@ -115,8 +120,8 @@ export function FuelChartWidget({ selected, fleet }: WidgetProps) {
       ...(hasLitres
         ? splitLate(rows, (r) => r.litres, "Fuel (L)", { lineStyle: { width: 2 }, areaStyle: { opacity: 0.08 } })
         : splitLate(rows, (r) => r.fuel_filt, "Filtered (mV)", {})),
-      { name: "Raw (mV)", type: "line", showSymbol: false, data: hasLitres ? [] : withBreaks(rows, (r) => r.fuel_raw), lineStyle: { width: 1, opacity: 0.5 } },
-      { name: "Ignition", type: "line", step: "end", yAxisIndex: 1, showSymbol: false, data: withBreaks(rows, (r) => r.ign), lineStyle: { width: 0 }, areaStyle: { color: "rgba(128,0,0,.06)" } },
+      ...(hasLitres ? [] : [{ name: "Raw (mV)", type: "line", showSymbol: false, data: withBreaks(rows, (r) => r.fuel_raw), lineStyle: { width: 1, opacity: 0.5 } }]),
+      { name: "Engine on", type: "line", step: "end", yAxisIndex: 1, showSymbol: false, data: withBreaks(rows, (r) => r.ign), lineStyle: { width: 0 }, itemStyle: { color: "#9aa3ad" }, areaStyle: { color: "rgba(60,70,80,.05)" } },
       outageBands(outages),
     ],
   }), [rows, hasLitres, outages]);
@@ -138,7 +143,7 @@ export function SpeedChartWidget({ selected, fleet }: WidgetProps) {
     color: [MAROON, "#3B6EA8"],
     grid: { left: 44, right: 44, top: 28, bottom: 48 },
     tooltip: { trigger: "axis" },
-    legend: { top: 0, right: 0, textStyle: { fontSize: 11 } },
+    legend: { top: 0, right: 0, textStyle: { fontSize: 11 }, data: legendFor(rows, "Speed", ["Battery"]) },
     dataZoom: [{ type: "inside" }, { type: "slider", height: 16, bottom: 8 }],
     xAxis: { type: "time" },
     yAxis: [{ type: "value", name: "km/h", min: 0 }, { type: "value", name: "V", scale: true }],
@@ -201,6 +206,22 @@ const EVENT_TEXT: Record<string, string> = {
   ota_fail: "Firmware update failed", cmd_done: "Command done",
 };
 
+const WHY_TEXT: Record<string, string> = {
+  no_sim: "no SIM", no_coverage: "no mobile network", weak_signal: "weak signal", no_data: "no internet (APN/airtime)",
+  wifi_lost: "WiFi lost", server_unreachable: "server not reachable", server_error: "server error", unknown: "unknown",
+};
+function eventDetail(kind: string, d: Record<string, any>): string {
+  switch (kind) {
+    case "boot": return `restart cause: ${RESET_TEXT[d.rr] ?? d.rr ?? "?"}`;
+    case "offline": return `${Math.round((d.dur ?? 0) / 60)} min, ${WHY_TEXT[d.why] ?? d.why}, ${d.n ?? 0} failed uploads, data kept`;
+    case "fuel_jump": return `${d.mv > 0 ? "+" : ""}${d.mv} mV (${d.mv < 0 ? "level rose — refuel?" : "level dropped — check for theft"})`;
+    case "cfg_applied": return `settings v${d.cfgv}`;
+    case "low_volt": return `${d.v ?? "?"} V`;
+    case "net_change": return `${d.from ?? "?"} → ${d.to ?? "?"}`;
+    default: return Object.entries(d).map(([k, v]) => `${k}: ${v}`).join(", ");
+  }
+}
+
 export function EventsWidget({ selected, fleet }: WidgetProps) {
   const [ev, setEv] = useState<EventRow[]>([]);
   const tick = fleet.find((d) => d.id === selected)?.live?.at;
@@ -214,7 +235,7 @@ export function EventsWidget({ selected, fleet }: WidgetProps) {
       {ev.map((e, i) => (
         <li key={i} className={`ev-${e.kind}`}>
           <time>{new Date(e.ts).toLocaleString()}</time>
-          <span>{EVENT_TEXT[e.kind] ?? e.kind}{e.data ? <code>{JSON.stringify(e.data)}</code> : null}</span>
+          <span>{EVENT_TEXT[e.kind] ?? e.kind}{e.data ? <small className="evd"> — {eventDetail(e.kind, e.data)}</small> : null}</span>
         </li>
       ))}
       {!ev.length && <li className="empty">No events in the last 7 days.</li>}

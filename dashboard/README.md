@@ -31,3 +31,9 @@ Calibration (add current reading + litres), remote settings (admin), commands, a
 
 ## Roles
 admin: everything · operator: view, commands, calibration, rename · viewer: assigned vehicles only.
+
+## Try it without hardware or database
+```bash
+cd cloud && npm run demo        # sample fleet on :8787
+cd dashboard && npm run dev     # http://localhost:5173  admin@sentra.rw / demo-password
+```

@@ -81,7 +81,8 @@ input:focus, select:focus { outline: 2px solid var(--maroon-l); border-color: va
 
 /* map */
 .map { width: 100%; height: 100%; border-radius: 6px; }
-.veh { width: 22px; height: 22px; border-radius: 50% 50% 50% 0; transform-origin: center; background: var(--na); border: 2px solid #fff; box-shadow: 0 1px 3px #0006; cursor: pointer; rotate: -45deg; }
+.vehm { width: 24px; height: 24px; cursor: pointer; }
+.veh { width: 22px; height: 22px; border-radius: 50% 50% 50% 0; background: var(--na); border: 2px solid #fff; box-shadow: 0 1px 3px #0006; transform: rotate(135deg); }
 .veh[data-state="drv"] { background: var(--ok); } .veh[data-state="idle"] { background: var(--warn); } .veh[data-state="off"] { background: var(--maroon); }
 .veh[data-fresh="stale"], .veh[data-fresh="never"] { opacity: .45; }
 .veh.sel { outline: 3px solid #fff; box-shadow: 0 0 0 5px var(--maroon); }
@@ -130,4 +131,33 @@ legend { color: var(--maroon); font-weight: 600; padding: 0 6px; }
 @media (max-width: 700px) {
   .top { flex-wrap: wrap; } .top .who { display: none; }
   .namebox input { width: 100%; }
+}
+
+/* --- polish after screenshot review --- */
+.nw { white-space: nowrap; }
+.tbl td.num, .tbl th:nth-child(3), .tbl th:nth-child(4) { text-align: right; }
+.tag.stale { background: #eceaea; color: var(--mut); }
+.evd { color: var(--mut); font-size: 12px; }
+label > input, label > select { height: 34px; }
+.fields label, .row label { align-content: start; }
+.kpis { flex-wrap: wrap; row-gap: 4px; }
+.kpi { min-width: 90px; }
+.kpi b { font-size: clamp(18px, 2.2vw, 24px); }
+.wb { container-type: inline-size; }
+@container (max-width: 460px) {
+  .tbl th:nth-child(3), .tbl td:nth-child(3), .tbl .sub:not(.why) { display: none; }
+  .tbl td { padding: 6px 4px; }
+}
+@media (max-width: 700px) {
+  .top { gap: 8px; padding: 8px 10px; }
+  .top .brand { font-size: 15px; }
+  .conn { display: none; }
+  .kpi span { font-size: 11px; }
+}
+.short { display: none; }
+@container (max-width: 460px) {
+  .full { display: none; } .short { display: inline; font-size: 16px; line-height: 1; }
+  .tbl td.act .btn { padding: 3px 8px; }
+  .kpis { display: grid; grid-template-columns: repeat(3, 1fr); }
+  .kpi b { font-size: 18px; }
 }
