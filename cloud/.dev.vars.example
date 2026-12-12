@@ -1,0 +1,3 @@
+JWT_SECRET=change-me-to-40-plus-random-characters-xxxxxxxx
+PROVISION_KEYS=dev-provision-key
+BOOTSTRAP_ADMIN=admin@example.com:change-this-password

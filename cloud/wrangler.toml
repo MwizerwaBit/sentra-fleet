@@ -1,0 +1,43 @@
+# Sentra Cloud — Cloudflare Worker (API + device ingest)
+name = "sentra-api"
+main = "src/worker.ts"
+compatibility_date = "2025-09-01"
+compatibility_flags = ["nodejs_compat"]
+
+# Durable Objects: one DeviceHub per vehicle, one FleetHub for live dashboards
+[[durable_objects.bindings]]
+name = "DEVICE_HUB"
+class_name = "DeviceHub"
+
+[[durable_objects.bindings]]
+name = "FLEET_HUB"
+class_name = "FleetHub"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["DeviceHub", "FleetHub"]
+
+# Neon Postgres through Hyperdrive:
+#   npx wrangler hyperdrive create sentra-db --connection-string="postgres://USER:PASS@HOST/DB?sslmode=require"
+[[hyperdrive]]
+binding = "HYPERDRIVE"
+id = "REPLACE_WITH_HYPERDRIVE_ID"
+
+# R2: firmware images, raw archive
+[[r2_buckets]]
+binding = "FILES"
+bucket_name = "sentra-files"
+
+# Daily housekeeping (retention, daily summaries)
+[triggers]
+crons = ["17 1 * * *"]
+
+[vars]
+FLUSH_SECONDS = "900"          # how often each DeviceHub writes its buffer to Postgres
+RETENTION_DAYS = "30"          # detailed records kept in Postgres
+CORS_ORIGIN = "*"              # set to the dashboard URL in production
+
+# Secrets (never in this file):
+#   npx wrangler secret put JWT_SECRET
+#   npx wrangler secret put PROVISION_KEYS        # comma-separated fleet provisioning keys
+#   npx wrangler secret put BOOTSTRAP_ADMIN       # "email:password" for the very first login
