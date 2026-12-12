@@ -132,6 +132,10 @@ def build(key: str) -> bool:
     fn()
     import builtins
     circ = builtins.default_circuit
+    # Fixed IDs (KiCad links footprints by them): same part -> same ID on every build, so re-importing
+    # the netlist keeps your placement and routing.
+    for p in circ.parts:
+        p.tag = f"sentra-{key}-{p.ref}"
     errs = check_nets(circ) + (check_firmware(circ) if key == "main" else [])
     OUT.mkdir(exist_ok=True)
     net_file = OUT / f"sentra-{key}.net"

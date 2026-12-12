@@ -55,7 +55,7 @@
         (field
           (name "Datasheet"))
         (field
-          (name "SKiDL Tag") "6lrrGbyfdM")
+          (name "SKiDL Tag") "sentra-pm-a-C1")
         (field
           (name "SKiDL Line") "sentra_hw/parts.py:32"))
       (libsource
@@ -64,7 +64,7 @@
       (sheetpath
         (names "/")
         (tstamps "/"))
-      (tstamps "e233f3ac-22f8-5810-a17f-c1ccd798acab"))
+      (tstamps "885c3b4d-44f1-5a1f-8643-e5c332d2f5e7"))
     (comp
       (ref "C2")
       (value "470uF/10V")
@@ -78,7 +78,7 @@
         (field
           (name "Datasheet"))
         (field
-          (name "SKiDL Tag") "FEd9kzSpYJ")
+          (name "SKiDL Tag") "sentra-pm-a-C2")
         (field
           (name "SKiDL Line") "sentra_hw/parts.py:32"))
       (libsource
@@ -87,7 +87,7 @@
       (sheetpath
         (names "/")
         (tstamps "/"))
-      (tstamps "46a0962d-ca09-52e9-b20b-185748d3a31b"))
+      (tstamps "6a662d59-1de8-5347-a0ce-6b8d8d6e2331"))
     (comp
       (ref "D1")
       (value "SMAJ5.0A")
@@ -101,7 +101,7 @@
         (field
           (name "Datasheet"))
         (field
-          (name "SKiDL Tag") "txqqIyON3P")
+          (name "SKiDL Tag") "sentra-pm-a-D1")
         (field
           (name "SKiDL Line") "sentra_hw/parts.py:32"))
       (libsource
@@ -110,7 +110,7 @@
       (sheetpath
         (names "/")
         (tstamps "/"))
-      (tstamps "4579b2a1-2dbe-528d-8c5e-ae5a34b7d312"))
+      (tstamps "8be2d1c6-891a-59f1-8049-f83fdf8ff11e"))
     (comp
       (ref "D2")
       (value "green")
@@ -124,7 +124,7 @@
         (field
           (name "Datasheet"))
         (field
-          (name "SKiDL Tag") "CaEMxJzmem")
+          (name "SKiDL Tag") "sentra-pm-a-D2")
         (field
           (name "SKiDL Line") "sentra_hw/parts.py:32"))
       (libsource
@@ -133,7 +133,7 @@
       (sheetpath
         (names "/")
         (tstamps "/"))
-      (tstamps "6a2091b6-36bf-5164-9cd5-91bd392a798f"))
+      (tstamps "66efcf5c-c988-5dd5-a428-3876729ab65d"))
     (comp
       (ref "H1")
       (value "M3")
@@ -147,7 +147,7 @@
         (field
           (name "Datasheet"))
         (field
-          (name "SKiDL Tag") "yfVMQIbxmm")
+          (name "SKiDL Tag") "sentra-pm-a-H1")
         (field
           (name "SKiDL Line") "sentra_hw/parts.py:32"))
       (libsource
@@ -156,7 +156,7 @@
       (sheetpath
         (names "/")
         (tstamps "/"))
-      (tstamps "720ca45e-48ef-543f-b527-28fcfd467d91"))
+      (tstamps "de0b2641-aaae-592e-9f2d-6a323389a20e"))
     (comp
       (ref "H2")
       (value "M3")
@@ -170,7 +170,7 @@
         (field
           (name "Datasheet"))
         (field
-          (name "SKiDL Tag") "WQ4nflutND")
+          (name "SKiDL Tag") "sentra-pm-a-H2")
         (field
           (name "SKiDL Line") "sentra_hw/parts.py:32"))
       (libsource
@@ -179,7 +179,7 @@
       (sheetpath
         (names "/")
         (tstamps "/"))
-      (tstamps "2a3be80e-c0d8-51cd-8c8a-45957b0c944c"))
+      (tstamps "d41dbbb1-fb26-53d1-a416-1f83981ecea1"))
     (comp
       (ref "J1")
       (value "TO_MAIN")
@@ -193,7 +193,7 @@
         (field
           (name "Datasheet"))
         (field
-          (name "SKiDL Tag") "Jvc_t5AZGq")
+          (name "SKiDL Tag") "sentra-pm-a-J1")
         (field
           (name "SKiDL Line") "sentra_hw/parts.py:32"))
       (libsource
@@ -202,7 +202,7 @@
       (sheetpath
         (names "/")
         (tstamps "/"))
-      (tstamps "9ecb6fa0-61cf-54b5-b495-c1ab138e37b0"))
+      (tstamps "b3dd9390-b7d3-5b9d-86b8-eeaa23bc8c66"))
     (comp
       (ref "J2")
       (value "LM2596_IN")
@@ -216,7 +216,7 @@
         (field
           (name "Datasheet"))
         (field
-          (name "SKiDL Tag") "IgpHkIVtFT")
+          (name "SKiDL Tag") "sentra-pm-a-J2")
         (field
           (name "SKiDL Line") "sentra_hw/parts.py:32"))
       (libsource
@@ -225,7 +225,7 @@
       (sheetpath
         (names "/")
         (tstamps "/"))
-      (tstamps "ec40f5f1-263b-5e8f-9ad0-6cb486855766"))
+      (tstamps "fbd210d1-6163-5f65-a8ec-4b89bd569030"))
     (comp
       (ref "J3")
       (value "LM2596_OUT")
@@ -239,7 +239,7 @@
         (field
           (name "Datasheet"))
         (field
-          (name "SKiDL Tag") "cWI2jlW9h5")
+          (name "SKiDL Tag") "sentra-pm-a-J3")
         (field
           (name "SKiDL Line") "sentra_hw/parts.py:32"))
       (libsource
@@ -248,7 +248,7 @@
       (sheetpath
         (names "/")
         (tstamps "/"))
-      (tstamps "0bc16c2a-fffa-5fca-a9a3-4fe27d9e9a26"))
+      (tstamps "ec0f4d4b-c56f-50a5-bf51-e16da698e537"))
     (comp
       (ref "R1")
       (value "2.2k")
@@ -262,7 +262,7 @@
         (field
           (name "Datasheet"))
         (field
-          (name "SKiDL Tag") "3tStKxNsLe")
+          (name "SKiDL Tag") "sentra-pm-a-R1")
         (field
           (name "SKiDL Line") "sentra_hw/parts.py:32"))
       (libsource
@@ -271,7 +271,7 @@
       (sheetpath
         (names "/")
         (tstamps "/"))
-      (tstamps "68fcfb6d-7389-59bf-8621-09d6f16756c7")))
+      (tstamps "e9b21279-ab53-5274-b4b4-dc17d4fdedba")))
   (nets
     (net
       (code 1)
