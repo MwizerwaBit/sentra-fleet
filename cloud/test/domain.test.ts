@@ -4,6 +4,7 @@ import { can, canSeeDevice } from "../src/domain/rbac";
 import { hashPassword, verifyPassword, sha256 } from "../src/domain/crypto";
 import { batchKey, batchToRows, clockOffset, deviceFromToken, summarize } from "../src/domain/ingest";
 import { buildOutages, silentNowReason } from "../src/domain/outages";
+import { normalizePlate } from "../src/domain/plate";
 
 const cal = { unit: "mv" as const, tank: 87, points: [[2900, 0], [1500, 43], [300, 87]] as [number, number][] };
 
@@ -130,5 +131,18 @@ describe("outages", () => {
     expect(silentNowReason({ at: Date.now() - 10_000, ig: 1 })).toBeNull();
     expect(silentNowReason({ at: Date.now() - 600_000, ig: 0 })).toMatch(/sleeping/);
     expect(silentNowReason({ at: Date.now() - 600_000, ig: 1, h: { cell: { sim: 1, csq: 4 } } })).toMatch(/weak signal/);
+  });
+});
+
+describe("plates", () => {
+  it("normalises Rwanda plates", () => {
+    expect(normalizePlate("rad123a")).toBe("RAD 123 A");
+    expect(normalizePlate(" RAD  123 a ")).toBe("RAD 123 A");
+    expect(normalizePlate("rad-123-a")).toBe("RAD 123 A");
+  });
+  it("keeps other formats", () => {
+    expect(normalizePlate("gr 001 b")).toBe("GR 001 B");
+    expect(normalizePlate("kbx 456y")).toBe("KBX 456 Y");   // same letter/digit pattern as Rwanda
+    expect(normalizePlate("t 123 abc")).toBe("T 123 ABC");
   });
 });

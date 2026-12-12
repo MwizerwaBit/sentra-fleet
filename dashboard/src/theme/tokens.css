@@ -1,0 +1,92 @@
+/*
+ * Design tokens — every colour, size and effect in the app comes from here.
+ * Primary colour: maroon (#800000). Two equal themes: light and dark (deep warm slate, not black).
+ *
+ * Accessibility (WCAG 2.1 AA, measured on the card colour of each theme):
+ *   --text ≥ 12:1 · --muted ≥ 6.3:1 · --accent (as text) ≥ 4.9:1 · white on --accent-fill ≥ 7.8:1
+ *   --ok / --warn / --bad as text ≥ 4.9:1. --faint (≈ 3.8:1) is for borders and decoration only.
+ * Status colours never stand alone: always pair them with an icon or a word.
+ * --bad is orange-red on purpose, so errors are never confused with the maroon brand colour.
+ */
+:root {
+  --font: "Inter", "Segoe UI", system-ui, -apple-system, Roboto, "Helvetica Neue", sans-serif;
+  --radius: 16px;
+  --radius-sm: 10px;
+  --gap: 14px;
+  --sidebar-w: 76px;
+  --tap: 44px;               /* minimum touch target */
+  --maroon: #800000;
+}
+
+/* ---------------------------------------------------------------- light (default when the system is light) */
+:root,
+[data-theme="light"] {
+  color-scheme: light;
+  --bg: #f6f3f4;
+  --bg-image:
+    radial-gradient(1100px 600px at 0% -15%, rgba(128, 0, 0, 0.07), transparent 60%),
+    radial-gradient(900px 600px at 100% 0%, rgba(128, 0, 0, 0.04), transparent 60%),
+    linear-gradient(180deg, #f8f5f6 0%, #f1edef 100%);
+  --surface: rgba(255, 255, 255, 0.86);
+  --surface-strong: #ffffff;
+  --surface-sunk: #f4f0f2;
+  --border: #e9e2e5;
+  --border-strong: #d6cbd0;
+  --text: #1f1a1d;
+  --muted: #625a64;
+  --faint: #8a818c;
+  --accent: #800000;          /* maroon: links, active states, focus */
+  --accent-strong: #a0001f;
+  --accent-fill: #800000;     /* buttons (white text 10.9:1) */
+  --accent-soft: rgba(128, 0, 0, 0.08);
+  --on-accent: #ffffff;
+  --ok: #15803d;
+  --warn: #a16207;
+  --bad: #c2410c;
+  --info: #1d4ed8;
+  --late: #b45309;            /* "sent late" data */
+  --shadow: 0 1px 2px rgba(60, 20, 30, 0.05), 0 8px 24px rgba(60, 20, 30, 0.06);
+  --glow: 0 0 0 4px rgba(128, 0, 0, 0.10);
+  --grid-line: rgba(60, 20, 30, 0.08);
+  --track: #efe8eb;
+  --input-bg: #ffffff;
+  --focus: #800000;
+}
+
+/* ---------------------------------------------------------------- dark */
+[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #1b1d26;
+  --bg-image:
+    radial-gradient(1100px 650px at 0% -15%, rgba(128, 0, 0, 0.30), transparent 60%),
+    radial-gradient(900px 600px at 100% 0%, rgba(128, 0, 0, 0.12), transparent 60%),
+    linear-gradient(180deg, #1e2029 0%, #181a22 100%);
+  --surface: rgba(43, 46, 60, 0.72);
+  --surface-strong: #2a2d3a;
+  --surface-sunk: #1f2129;
+  --border: rgba(255, 255, 255, 0.08);
+  --border-strong: rgba(255, 255, 255, 0.16);
+  --text: #eceef3;
+  --muted: #a3a9b8;
+  --faint: #7d8394;
+  --accent: #f0697d;          /* maroon family, lifted for dark backgrounds */
+  --accent-strong: #ff8597;
+  --accent-fill: #a3122a;     /* buttons (white text 7.8:1) */
+  --accent-soft: rgba(240, 105, 125, 0.14);
+  --on-accent: #ffffff;
+  --ok: #4ade80;
+  --warn: #fbbf24;
+  --bad: #ff6b57;
+  --info: #60a5fa;
+  --late: #f59e0b;
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.25), 0 10px 30px rgba(0, 0, 0, 0.28);
+  --glow: 0 0 0 4px rgba(240, 105, 125, 0.18);
+  --grid-line: rgba(255, 255, 255, 0.07);
+  --track: rgba(255, 255, 255, 0.09);
+  --input-bg: rgba(255, 255, 255, 0.05);
+  --focus: #ff8597;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}

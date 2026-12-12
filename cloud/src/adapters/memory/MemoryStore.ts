@@ -12,7 +12,7 @@ export class MemoryStore implements Store {
 
   async upsertPending(dev: string, fw: string, hw: string) {
     const d = this.devices.get(dev) ?? {
-      id: dev, name: "", status: "pending" as DeviceStatus, fw, hw, tokenHash: null, config: DEFAULT_CONFIG,
+      id: dev, name: "", plate: "", status: "pending" as DeviceStatus, fw, hw, tokenHash: null, config: DEFAULT_CONFIG,
       calibration: DEFAULT_CALIBRATION, lastSeen: null, lastState: null, createdAt: new Date().toISOString(),
     };
     Object.assign(d, { fw, hw });
@@ -26,7 +26,7 @@ export class MemoryStore implements Store {
   async setTokenHash(dev: string, tokenHash: string | null) { this.patch(dev, { tokenHash }); }
   async setConfig(dev: string, config: DeviceConfig) { this.patch(dev, { config }); }
   async setCalibration(dev: string, calibration: Calibration) { this.patch(dev, { calibration }); }
-  async setName(dev: string, name: string) { this.patch(dev, { name }); }
+  async setLabels(dev: string, l: { name?: string; plate?: string }) { this.patch(dev, l); }
 
   async insertRecords(rows: TelemetryRow[]) { this.records.push(...rows); }
   async insertEvents(rows: EventRow[]) { this.eventsList.push(...rows); }

@@ -86,6 +86,13 @@ describe("device + dashboard flow", () => {
     const out = await (await t.call("GET", `/api/devices/${DEV}/outages?from=2025-01-01T00:00:00Z`, undefined, as(admin))).json() as any[];
     expect(out.find((o) => o.cause === "no_coverage")?.dataKept).toBe(true);
 
+    // plate: normalised, unique, shown in the fleet list
+    expect((await t.call("PATCH", `/api/devices/${DEV}`, { plate: "rad123a", name: "Prado TX-L" }, as(admin))).status).toBe(200);
+    const listed = await (await t.call("GET", "/api/devices", undefined, as(admin))).json() as any[];
+    expect(listed[0]).toMatchObject({ plate: "RAD 123 A", name: "Prado TX-L" });
+    await t.call("POST", "/v1/register", { v: 1, dev: "sb-0123456789ac", fw: "0.1.0", hw: "proto-a" }, { "X-Provision-Key": PK });
+    expect((await t.call("PATCH", "/api/devices/sb-0123456789ac", { plate: "RAD 123 A" }, as(admin))).status).toBe(409);
+
     // revoke → old token fails
     await t.call("POST", `/api/devices/${DEV}/revoke`, undefined, as(admin));
     expect((await t.call("POST", "/v1/ingest", batch(5), as(token))).status).toBe(401);

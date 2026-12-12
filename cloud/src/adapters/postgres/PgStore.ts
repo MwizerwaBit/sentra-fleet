@@ -19,6 +19,7 @@ export function connect(url: string): Sql {
 const toDevice = (r: any): DeviceRow => ({
   id: r.id,
   name: r.name,
+  plate: r.plate ?? "",
   status: r.status,
   fw: r.fw,
   hw: r.hw,
@@ -51,13 +52,18 @@ export class PgStore implements Store {
     return r ? toDevice(r) : null;
   }
   async listDevices() {
-    return (await this.sql`select * from devices order by status, name, id`).map(toDevice);
+    return (await this.sql`select * from devices order by status, plate, name, id`).map(toDevice);
   }
   async setStatus(dev: string, status: DeviceStatus) { await this.sql`update devices set status = ${status} where id = ${dev}`; }
   async setTokenHash(dev: string, hash: string | null) { await this.sql`update devices set token_hash = ${hash} where id = ${dev}`; }
   async setConfig(dev: string, config: DeviceConfig) { await this.sql`update devices set config = ${this.sql.json(config as any)} where id = ${dev}`; }
   async setCalibration(dev: string, cal: Calibration) { await this.sql`update devices set calibration = ${this.sql.json(cal as any)} where id = ${dev}`; }
-  async setName(dev: string, name: string) { await this.sql`update devices set name = ${name} where id = ${dev}`; }
+  async setLabels(dev: string, l: { name?: string; plate?: string }) {
+    const cols: Record<string, string> = {};
+    if (l.name !== undefined) cols.name = l.name;
+    if (l.plate !== undefined) cols.plate = l.plate;
+    if (Object.keys(cols).length) await this.sql`update devices set ${this.sql(cols)} where id = ${dev}`;
+  }
 
   // ---------------------------------------------------------------- telemetry
   async insertRecords(rows: TelemetryRow[]) {

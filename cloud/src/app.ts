@@ -15,6 +15,7 @@ import { deviceFromToken } from "./domain/ingest";
 import { canSeeDevice } from "./domain/rbac";
 import { rawToLitres } from "./domain/fuel";
 import { buildOutages, silentNowReason } from "./domain/outages";
+import { normalizePlate } from "./domain/plate";
 import { issueToken, requirePermission, requireUser, type SessionUser } from "./auth/session";
 
 export interface Deps {
@@ -147,7 +148,7 @@ export function createApp(resolve: (c: Context<Env>) => Deps | Promise<Deps>) {
     const out = rows.filter((d) => canSeeDevice(user(c), d.id)).map((d) => {
       const s = liveBy.get(d.id) ?? d.lastState;
       return {
-        id: d.id, name: d.name || d.id, status: d.status, fw: d.fw, hw: d.hw, lastSeen: s ? new Date(s.at).toISOString() : d.lastSeen,
+        id: d.id, name: d.name, plate: d.plate, status: d.status, fw: d.fw, hw: d.hw, lastSeen: s ? new Date(s.at).toISOString() : d.lastSeen,
         live: s ? withLitres(s, d.calibration) : null, calibration: d.calibration, cfgv: d.config.cfgv,
         silentReason: d.status === "approved" ? silentNowReason(s ?? null, d.config.rate.heartbeat_s) : null,
       };
@@ -222,11 +223,19 @@ export function createApp(resolve: (c: Context<Env>) => Deps | Promise<Deps>) {
     return c.json({ ok: true });
   });
 
-  authed.patch("/devices/:id/name", requirePermission("device.rename"), async (c) => {
+  /** Name (model/description) and plate number. The plate is the vehicle's tag on the map. */
+  authed.patch("/devices/:id", requirePermission("device.rename"), async (c) => {
     const d = await mustGet(c, c.req.param("id"));
-    const { name } = await json(c, z.object({ name: z.string().trim().min(1).max(60) }));
-    await deps(c).store.setName(d.id, name);
-    await deps(c).store.write({ userId: user(c).id, action: "device.rename", target: d.id, data: { from: d.name, to: name } });
+    const b = await json(c, z.object({
+      name: z.string().trim().max(60).optional(),
+      plate: z.string().max(16).transform(normalizePlate).optional(),
+    }));
+    if (b.plate) {
+      const taken = (await deps(c).store.listDevices()).find((x) => x.id !== d.id && x.plate === b.plate);
+      if (taken) throw new HTTPException(409, { message: `plate ${b.plate} is already used by ${taken.id}` });
+    }
+    await deps(c).store.setLabels(d.id, b);
+    await deps(c).store.write({ userId: user(c).id, action: "device.label", target: d.id, data: { from: { name: d.name, plate: d.plate }, to: b } });
     return c.json({ ok: true });
   });
 

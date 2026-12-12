@@ -9,7 +9,10 @@ export interface Live {
   fr?: number; ff?: number; ig?: 0 | 1; vb?: number; m?: string; net?: string; fw?: string; h?: Health; litres?: number | null;
 }
 export interface DeviceSummary {
-  id: string; name: string; status: "pending" | "approved" | "rejected"; fw: string; hw: string;
+  id: string;
+  name: string;     // model / description ("Prado TX-L")
+  plate: string;    // plate number ("RAD 123 A"), "" when not set — the vehicle's tag on the map
+  status: "pending" | "approved" | "rejected"; fw: string; hw: string;
   lastSeen: string | null; live: Live | null; calibration: Calibration; cfgv: number;
   /** Why a vehicle is silent right now (null when online). */
   silentReason?: string | null;
@@ -63,7 +66,7 @@ class Api {
   approve(id: string) { return this.req("POST", `/api/devices/${id}/approve`); }
   reject(id: string) { return this.req("POST", `/api/devices/${id}/reject`); }
   revoke(id: string) { return this.req("POST", `/api/devices/${id}/revoke`); }
-  rename(id: string, name: string) { return this.req("PATCH", `/api/devices/${id}/name`, { name }); }
+  updateDevice(id: string, labels: { name?: string; plate?: string }) { return this.req("PATCH", `/api/devices/${id}`, labels); }
   saveConfig(id: string, patch: unknown) { return this.req<DeviceConfig>("PUT", `/api/devices/${id}/config`, patch); }
   saveCalibration(id: string, cal: Calibration) { return this.req("PUT", `/api/devices/${id}/calibration`, cal); }
   command(id: string, k: string, a?: Record<string, unknown>) { return this.req<{ id: string; note: string }>("POST", `/api/devices/${id}/commands`, { k, a }); }

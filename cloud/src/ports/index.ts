@@ -20,7 +20,8 @@ export interface Calibration {
 
 export interface DeviceRow {
   id: string;
-  name: string;
+  name: string;            // model / description, e.g. "Prado TX-L"
+  plate: string;           // plate number, e.g. "RAD 123 A" ("" = not set)
   status: DeviceStatus;
   fw: string;
   hw: string;
@@ -69,7 +70,7 @@ export interface DeviceRegistry {
   setTokenHash(dev: string, hash: string | null): Promise<void>;
   setConfig(dev: string, config: DeviceConfig): Promise<void>;
   setCalibration(dev: string, cal: Calibration): Promise<void>;
-  setName(dev: string, name: string): Promise<void>;
+  setLabels(dev: string, labels: { name?: string; plate?: string }): Promise<void>;
 }
 
 export interface TelemetryStore {

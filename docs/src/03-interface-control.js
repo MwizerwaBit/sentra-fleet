@@ -156,7 +156,7 @@ module.exports = {
       ["GET /api/devices · /api/live (WS)", "viewer+", "Fleet list with live state · live updates"],
       ["GET /api/devices/:id · /history · /events · /outages", "viewer+", "Detail, history (auto downsampled), events, offline periods"],
       ["POST /api/devices/:id/commands", "operator+", "Queue a command"],
-      ["PUT /api/devices/:id/calibration · PATCH /name", "operator+", "Fuel table · rename"],
+      ["PUT /api/devices/:id/calibration · PATCH /api/devices/:id", "operator+", "Fuel table · plate number and name (plate is normalised, e.g. RAD 123 A, and must be unique)"],
       ["PUT /api/devices/:id/config", "admin", "Change settings (cfgv + 1)"],
       ["POST /api/devices/:id/approve · reject · revoke", "admin", "Box access"],
       ["GET/POST /api/users · PATCH /api/users/:id", "admin", "User management"],

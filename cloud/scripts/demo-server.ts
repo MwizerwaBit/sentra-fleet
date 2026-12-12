@@ -18,18 +18,18 @@ await store.create({ email: "admin@sentra.rw", name: "Fleet Admin", role: "admin
 const cal = { unit: "mv" as const, tank: 87, points: [[2900, 0], [2200, 22], [1500, 44], [900, 65], [300, 87]] as [number, number][] };
 const mvFor = (l: number) => 2900 - (l / 87) * 2600;
 
-interface Car { id: string; name: string; lat: number; lon: number; litres: number; online: boolean; drive: boolean; csq: number }
+interface Car { id: string; plate: string; name: string; lat: number; lon: number; litres: number; online: boolean; drive: boolean; csq: number }
 const cars: Car[] = [
-  { id: "sb-24a1609c3f10", name: "RAD 123 A — Prado TX-L", lat: -1.9441, lon: 30.0619, litres: 58, online: true, drive: true, csq: 22 },
-  { id: "sb-24a1609c3f22", name: "RAE 456 B — Hilux", lat: -1.9706, lon: 30.1044, litres: 31, online: true, drive: false, csq: 17 },
-  { id: "sb-24a1609c3f31", name: "RAC 789 C — Land Cruiser", lat: -1.9536, lon: 30.0606, litres: 72, online: false, drive: false, csq: 6 },
-  { id: "sb-24a1609c3f47", name: "RAF 210 D — Coaster", lat: -1.9355, lon: 30.0928, litres: 12, online: true, drive: true, csq: 25 },
+  { id: "sb-24a1609c3f10", plate: "RAD 123 A", name: "Prado TX-L", lat: -1.9441, lon: 30.0619, litres: 58, online: true, drive: true, csq: 22 },
+  { id: "sb-24a1609c3f22", plate: "RAE 456 B", name: "Hilux", lat: -1.9706, lon: 30.1044, litres: 31, online: true, drive: false, csq: 17 },
+  { id: "sb-24a1609c3f31", plate: "RAC 789 C", name: "Land Cruiser", lat: -1.9536, lon: 30.0606, litres: 72, online: false, drive: false, csq: 6 },
+  { id: "sb-24a1609c3f47", plate: "RAF 210 D", name: "Coaster", lat: -1.9355, lon: 30.0928, litres: 12, online: true, drive: true, csq: 25 },
 ];
 
 for (const c of cars) {
   await store.upsertPending(c.id, "0.1.0", "proto-a");
   await store.setStatus(c.id, "approved");
-  await store.setName(c.id, c.name);
+  await store.setLabels(c.id, { name: c.name, plate: c.plate });
   await store.setCalibration(c.id, cal);
   const token = `${c.id}.demo`;
   const hash = await sha256(token);
