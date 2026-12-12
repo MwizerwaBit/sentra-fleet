@@ -1,1 +1,1 @@
-{ "name": "sentra-docs", "private": true, "scripts": { "build": "node build.js" }, "dependencies": { "docx": "^9.5.0" } }
+{ "name": "sentra-docs", "private": true, "scripts": { "build": "node build.js && node build-leaflets.js" }, "dependencies": { "docx": "^9.5.0" } }

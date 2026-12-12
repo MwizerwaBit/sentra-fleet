@@ -19,6 +19,15 @@ Open a document in Word and accept "update fields" to fill the table of contents
 | 19 | Threat Model and Security Design | `word/SF-DOC-19 Threat Model and Security Design.docx` |
 | 22 | Test Plan | `word/SF-DOC-22 Test Plan.docx` |
 
+## User leaflets (narrow DL paper, 99 x 210 mm)
+
+| Leaflet | File |
+|---|---|
+| User Guide (drivers, fleet staff) | `word/SF-QG-01 User Guide.docx` |
+| Troubleshooting (light codes, problems, fixes) | `word/SF-QG-02 Troubleshooting.docx` |
+
+Print double-sided ("flip on long edge") on DL paper, or 3 per A4 sheet and cut.
+
 Planned next: 4 Decision log, 5 Hardware design spec, 7 BOM, 8 PCB layout rules, 9 Enclosure and harness,
 11 Settings reference, 13 OTA procedure, 14 API reference, 15 Database and retention, 16 Deployment runbook,
 17 Roles matrix, 18 Monitoring and backup, 20 Privacy, 21 Compliance, 23 FMEA, 24 Acceptance checklist,
