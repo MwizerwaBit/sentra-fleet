@@ -12,7 +12,7 @@ export function SettingsTab({ d, me, onSaved }: { d: DeviceDetail; me: Me; onSav
   const [saving, setSaving] = useState(false);
   const editable = can(me.role, "configure");
   const dirty = JSON.stringify(cfg) !== JSON.stringify(d.config);
-  const get = ([a, b]: Path) => (cfg[a] as Record<string, unknown>)[b];
+  const get = ([a, b]: Path) => (cfg[a] as Record<string, unknown> | undefined)?.[b];
   const set = ([a, b]: Path, v: unknown) => setCfg({ ...cfg, [a]: { ...(cfg[a] as object), [b]: v } });
   const known = cfg.net.known;
   const setKnown = (k: typeof known) => setCfg({ ...cfg, net: { ...cfg.net, known: k } });

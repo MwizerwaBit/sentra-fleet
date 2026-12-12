@@ -9,7 +9,12 @@ export interface WidgetProps {
   me: Me;
   /** Open the vehicle page (settings, calibration, commands). */
   openDevice: (id: string) => void;
+  /** A moment picked on a chart or on the route trail; the other widgets show the same moment. */
+  focus: Focus | null;
+  setFocus: (f: Focus | null) => void;
 }
+
+export interface Focus { dev: string; ts: string; from: "map" | "chart" }
 
 export interface WidgetDef {
   type: string;

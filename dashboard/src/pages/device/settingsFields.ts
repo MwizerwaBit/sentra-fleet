@@ -16,8 +16,14 @@ export const SECTIONS: Section[] = [
     { p: ["rate", "drive_s"], label: "Record while driving, every", type: "number", unit: "s" },
     { p: ["rate", "stop_s"], label: "Record while stopped, every", type: "number", unit: "s" },
     { p: ["rate", "batch_s"], label: "Upload every", type: "number", unit: "s" },
-    { p: ["rate", "sleep_after_s"], label: "Sleep after ignition off", type: "number", unit: "s" },
-    { p: ["rate", "heartbeat_s"], label: "Check-in while parked, every", type: "number", unit: "s", hint: "Longer = less battery use (3600 = 1 h)" },
+    { p: ["rate", "sleep_after_s"], label: "Parked watch starts after ignition off", type: "number", unit: "s" },
+  ] },
+  { title: "Parked watch", fields: [
+    { p: ["park", "sample_s"], label: "Record while parked, every", type: "number", unit: "s", hint: "60 = one point per minute, so charts have no gaps" },
+    { p: ["park", "upload_s"], label: "Upload while parked, every", type: "number", unit: "s", hint: "Fuel change, movement and ignition on are sent at once" },
+    { p: ["park", "gps_s"], label: "Check position while parked, every", type: "number", unit: "s" },
+    { p: ["park", "move_m"], label: "Movement alert above", type: "number", unit: "m" },
+    { p: ["park", "low_v"], label: "Save car battery below", type: "number", unit: "V", hint: "Then records every 4 min. 11.8 for 12 V cars, 23.6 for 24 V" },
   ] },
   { title: "Fuel input", fields: [
     { p: ["fuel", "src"], label: "Fuel source", options: [["adc", "Fuel sender wire"], ["obd", "OBD-II (CAN)"]] },
@@ -31,5 +37,6 @@ export const SECTIONS: Section[] = [
     { p: ["fuel", "drive_tau_s"], label: "Fuel smoothing while driving", type: "number", unit: "s" },
     { p: ["fuel", "r1"], label: "Divider R1 (information)", type: "number", unit: "Ω" },
     { p: ["fuel", "r2"], label: "Divider R2 (information)", type: "number", unit: "Ω" },
+    { p: ["park", "slow_s"], label: "Record while parked on a weak battery, every", type: "number", unit: "s" },
   ] },
 ];

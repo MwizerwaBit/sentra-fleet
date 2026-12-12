@@ -9,7 +9,8 @@ export const PROTOCOL_VERSION = 1 as const;
 
 export const DeviceId = z.string().regex(/^sb-[0-9a-f]{12}$/, "device id must be sb- + 12 hex chars");
 
-export const Mode = z.enum(["drv", "stp", "off", "prk", "hb"]);
+/** drv driving · stp stopped (ignition on) · off ignition off, awake · prk parked watch (asleep, one record per minute) */
+export const Mode = z.enum(["drv", "stp", "off", "prk"]);
 export type Mode = z.infer<typeof Mode>;
 
 export const Record = z.object({
@@ -32,7 +33,7 @@ export type TelemetryRecord = z.infer<typeof Record>;
 
 export const EventKind = z.enum([
   "boot", "ign_on", "ign_off", "fuel_jump", "btn_wifi", "btn_led", "btn_reset",
-  "cfg_applied", "net_change", "sd_fail", "low_volt", "ota_ok", "ota_fail", "cmd_done", "offline",
+  "cfg_applied", "net_change", "sd_fail", "low_volt", "ota_ok", "ota_fail", "cmd_done", "offline", "move_no_ign",
 ]);
 /** Why the box could not upload (sent in the "offline" event when the link comes back). */
 export const OfflineReason = z.enum([
@@ -112,7 +113,6 @@ export const DeviceConfig = z.object({
     drive_s: z.number().int().min(5).max(600).default(15),
     stop_s: z.number().int().min(10).max(3600).default(60),
     batch_s: z.number().int().min(10).max(3600).default(60),
-    heartbeat_s: z.number().int().min(300).max(86400).default(3600),
     sleep_after_s: z.number().int().min(60).max(86400).default(600),
   }),
   fuel: z.object({
@@ -124,12 +124,22 @@ export const DeviceConfig = z.object({
     drive_tau_s: z.number().min(5).max(600).default(90),
     jump_mv: z.number().min(20).max(2000).default(150),
   }),
+  /** Parked watch: while the ignition is off the box wakes every sample_s, records, and uploads every upload_s.
+   *  Fuel change, movement without ignition or ignition on are sent at once. */
+  park: z.object({
+    sample_s: z.number().int().min(30).max(600).default(60),
+    slow_s: z.number().int().min(60).max(1800).default(240),        // used while the car battery is below low_v
+    upload_s: z.number().int().min(60).max(3600).default(600),
+    gps_s: z.number().int().min(60).max(3600).default(300),
+    move_m: z.number().int().min(20).max(2000).default(50),
+    low_v: z.number().min(9).max(30).default(11.8),                  // 23.6 for 24 V vehicles
+  }),
   led: z.object({ on_min: z.number().int().min(1).max(60).default(5) }),
   server: z.object({ url: z.string().url().optional() }).default({}),
 });
 export type DeviceConfig = z.infer<typeof DeviceConfig>;
 
-export const DEFAULT_CONFIG: DeviceConfig = DeviceConfig.parse({ cfgv: 0, net: {}, rate: {}, fuel: {}, led: {}, server: {} });
+export const DEFAULT_CONFIG: DeviceConfig = DeviceConfig.parse({ cfgv: 0, net: {}, rate: {}, fuel: {}, park: {}, led: {}, server: {} });
 
 /** CSQ (0..31, 99 = unknown) to dBm. */
 export function csqToDbm(csq: number | undefined | null): number | null {

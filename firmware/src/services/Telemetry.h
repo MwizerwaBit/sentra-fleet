@@ -26,6 +26,11 @@ class Telemetry {
   static constexpr size_t MAX_EVENTS = 30;
 
   uint32_t nextSeq() { return seq_++; }
+  uint32_t seq() const { return seq_; }
+  void setSeq(uint32_t s) { seq_ = s; }
+  /** Session uptime = base + millis()/1000; the base carries the time spent in deep sleep. */
+  void setUptimeBase(uint32_t base) { uptimeBase_ = base; }
+  uint32_t uptimeS() const { return uptimeBase_ + millis() / 1000; }
   void addRecord(const Record& r);
   void addEvent(uint32_t t, const char* kind, const String& detailJson = "", uint32_t uptime = UINT32_MAX);
   bool hasUrgent() const { return urgent_; }
@@ -41,5 +46,6 @@ class Telemetry {
   std::vector<Record> recs_;
   std::vector<Event> evs_;
   uint32_t seq_ = 0;
+  uint32_t uptimeBase_ = 0;
   bool urgent_ = false;
 };

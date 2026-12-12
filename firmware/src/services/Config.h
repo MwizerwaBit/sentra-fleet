@@ -25,7 +25,6 @@ struct Config {
     uint16_t driveS = 15;
     uint16_t stopS = 60;
     uint16_t batchS = 60;
-    uint32_t heartbeatS = 3600;
     uint32_t sleepAfterS = 600;
   } rate;
 
@@ -38,6 +37,15 @@ struct Config {
     float driveTauS = 90;
     float jumpMv = 150;
   } fuel;
+
+  struct Park {                   // parked watch (ignition off): see services/ParkWatch.h
+    uint16_t sampleS = 60;        // one record per minute while parked
+    uint16_t slowS = 240;         // while the car battery is below lowV
+    uint16_t uploadS = 600;
+    uint16_t gpsS = 300;
+    uint16_t moveM = 50;
+    float lowV = 11.8f;
+  } park;
 
   struct Led {
     uint8_t onMin = 5;

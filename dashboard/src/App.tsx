@@ -3,6 +3,7 @@ import { api, type Me } from "./lib/api";
 import { useFleet } from "./lib/fleet";
 import { Shell, type Route } from "./components/Shell";
 import { Board } from "./components/Board";
+import type { Focus } from "./widgets/types";
 import { Icon } from "./components/Icon";
 import { vehicleLabel } from "./components/ui";
 import { DevicePage } from "./pages/device/DevicePage";
@@ -28,6 +29,7 @@ function Signed({ me, onLogout }: { me: Me; onLogout: () => void }) {
   const [route, setRoute] = useState<Route>(parseHash);
   const [selected, setSelected] = useState<string | null>(null);
   const [editing, setEditing] = useState(false);
+  const [focus, setFocus] = useState<Focus | null>(null);
 
   useEffect(() => {
     const on = () => setRoute(parseHash());
@@ -53,7 +55,7 @@ function Signed({ me, onLogout }: { me: Me; onLogout: () => void }) {
       )}>
       {error && <div className="notice tone-bad" role="alert"><Icon name="alert" />Cannot reach the server: {error}. Showing the last data received.</div>}
       <main className="content">
-        {route.page === "board" && <Board fleet={devices} selected={selected} select={setSelected} me={me} openDevice={openDevice} editing={editing} />}
+        {route.page === "board" && <Board fleet={devices} selected={selected} select={setSelected} me={me} openDevice={openDevice} editing={editing} focus={focus} setFocus={setFocus} />}
         {route.page === "device" && <DevicePage id={route.id} me={me} live={current} onBack={back} />}
         {route.page === "users" && <UsersPage me={me} fleet={devices} />}
       </main>

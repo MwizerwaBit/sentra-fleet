@@ -32,7 +32,6 @@ void Config::applyJson(JsonVariantConst j) {
     take(r, "drive_s", rate.driveS);
     take(r, "stop_s", rate.stopS);
     take(r, "batch_s", rate.batchS);
-    take(r, "heartbeat_s", rate.heartbeatS);
     take(r, "sleep_after_s", rate.sleepAfterS);
   }
 
@@ -45,6 +44,16 @@ void Config::applyJson(JsonVariantConst j) {
     take(f, "stop_win_s", fuel.stopWinS);
     take(f, "drive_tau_s", fuel.driveTauS);
     take(f, "jump_mv", fuel.jumpMv);
+  }
+
+  JsonVariantConst k = j["park"];
+  if (!k.isNull()) {
+    take(k, "sample_s", park.sampleS);
+    take(k, "slow_s", park.slowS);
+    take(k, "upload_s", park.uploadS);
+    take(k, "gps_s", park.gpsS);
+    take(k, "move_m", park.moveM);
+    take(k, "low_v", park.lowV);
   }
 
   JsonVariantConst l = j["led"];
@@ -72,7 +81,6 @@ void Config::toJson(JsonObject j) const {
   r["drive_s"] = rate.driveS;
   r["stop_s"] = rate.stopS;
   r["batch_s"] = rate.batchS;
-  r["heartbeat_s"] = rate.heartbeatS;
   r["sleep_after_s"] = rate.sleepAfterS;
   JsonObject f = j["fuel"].to<JsonObject>();
   f["src"] = fuel.src;
@@ -82,6 +90,13 @@ void Config::toJson(JsonObject j) const {
   f["stop_win_s"] = fuel.stopWinS;
   f["drive_tau_s"] = fuel.driveTauS;
   f["jump_mv"] = fuel.jumpMv;
+  JsonObject pk = j["park"].to<JsonObject>();
+  pk["sample_s"] = park.sampleS;
+  pk["slow_s"] = park.slowS;
+  pk["upload_s"] = park.uploadS;
+  pk["gps_s"] = park.gpsS;
+  pk["move_m"] = park.moveM;
+  pk["low_v"] = park.lowV;
   j["led"]["on_min"] = led.onMin;
   if (serverUrl.length()) j["server"]["url"] = serverUrl;
 }

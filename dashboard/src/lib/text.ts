@@ -9,7 +9,7 @@ export const EVENT_TEXT: Record<string, string> = {
   btn_wifi: "WiFi button pressed", btn_led: "Lights button (5 s)", btn_reset: "Settings reset (10 s)",
   cfg_applied: "New settings applied", net_change: "Network changed", sd_fail: "Memory card failure",
   low_volt: "Low battery voltage", ota_ok: "Firmware updated", ota_fail: "Firmware update failed",
-  cmd_done: "Command done", offline: "Was offline",
+  cmd_done: "Command done", offline: "Was offline", move_no_ign: "Moved with ignition off",
 };
 
 export const EVENT_ICON: Record<string, { icon: IconName; tone: Tone }> = {
@@ -18,6 +18,7 @@ export const EVENT_ICON: Record<string, { icon: IconName; tone: Tone }> = {
   btn_reset: { icon: "alert", tone: "warn" }, cfg_applied: { icon: "settings", tone: "info" }, net_change: { icon: "signal", tone: "muted" },
   sd_fail: { icon: "sd", tone: "bad" }, low_volt: { icon: "battery", tone: "bad" }, ota_ok: { icon: "check", tone: "ok" },
   ota_fail: { icon: "alert", tone: "bad" }, cmd_done: { icon: "check", tone: "ok" }, offline: { icon: "offline", tone: "warn" },
+  move_no_ign: { icon: "route", tone: "bad" },
 };
 
 export const RESET_TEXT: Record<string, string> = {
@@ -39,7 +40,8 @@ export function eventDetail(kind: string, d: Record<string, any>): string {
     // The sign depends on the sender (on many cars the voltage FALLS as the tank fills): show the raw change.
     case "fuel_jump": return `sender changed ${d.d > 0 ? "+" : ""}${d.d} ${d.src === "obd" ? "‰" : "mV"}${d.parked ? " while parked" : ""}`;
     case "cfg_applied": return `settings v${d.cfgv}`;
-    case "low_volt": return `${d.v} V`;
+    case "low_volt": return `${d.v} V${d.parked ? " while parked" : ""}`;
+    case "move_no_ign": return d.m ? `moved ${d.m} m while parked` : `driving at ${d.sp} km/h with ignition off (towed, theft or wiring)`;
     case "net_change": return `now ${NET_TEXT[d.to] ?? d.to}`;
     case "ota_fail": return `error: ${d.e ?? "?"}`;
     case "cmd_done": return `command ${d.id}`;

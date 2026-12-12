@@ -35,7 +35,7 @@ export class MemoryStore implements Store {
   async history(dev: string, from: Date, to: Date) {
     return this.records.filter((r) => r.dev === dev && r.ts >= from && r.ts <= to)
       .sort((a, b) => +a.ts - +b.ts)
-      .map((r) => ({ ts: r.ts, lat: r.lat, lon: r.lon, speed: r.speed, fuel_raw: r.fuelRaw, fuel_filt: r.fuelFilt, ign: r.ign, tq: r.tq, delay_s: r.delayS }));
+      .map((r) => ({ ts: r.ts, lat: r.lat, lon: r.lon, speed: r.speed, fuel_raw: r.fuelRaw, fuel_filt: r.fuelFilt, ign: r.ign, vbat: r.vbat, mode: r.mode, tq: r.tq, delay_s: r.delayS }));
   }
   async events(dev: string, from: Date, to: Date) { return this.eventsList.filter((e) => e.dev === dev && e.ts >= from && e.ts <= to); }
   async outageData(dev: string, from: Date, to: Date, gapS: number) {

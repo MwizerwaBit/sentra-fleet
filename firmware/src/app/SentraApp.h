@@ -17,6 +17,7 @@
 #include "../services/CloudClient.h"
 #include "../services/OtaUpdater.h"
 #include "../services/LinkMonitor.h"
+#include "../services/ParkWatch.h"
 #include "../util/Interval.h"
 
 class SentraApp {
@@ -39,8 +40,14 @@ class SentraApp {
   bool deliver(const String& batch);
   void applyConfig();
   void runCommands(const String& json);
-  void heartbeatAndSleep();
-  [[noreturn]] void deepSleep();
+  bool parkedWake();                     // one parked-watch wake; true = alarm, stay awake
+  void startParking();
+  void takeParkRecords();
+  void setGpsPower(bool on);
+  void checkMoveWithoutIgnition();
+  ParkConfig parkConfig() const;
+  uint32_t uptimeS() const { return tel_.uptimeS(); }
+  [[noreturn]] void deepSleep(uint32_t seconds);
 
   uint32_t now();              // Unix time (GPS, else server time, else 0)
   const char* mode();
@@ -76,6 +83,10 @@ class SentraApp {
   bool haveClock_ = false, markedHealthy_ = false, inPump_ = false;
   bool resetArmed_ = false, ledHoldDone_ = false, rebootPending_ = false, wifiWindowPending_ = false;
   bool factoryResetPending_ = false;
+  uint32_t alarmUntilMs_ = 0;
+  uint32_t nextSleepS_ = 60;             // parked watch: seconds until the next wake            // stay awake (and record often) after a parked alarm
+  uint32_t lastMovingMs_ = 0;            // last time the vehicle moved (GPS > 3 km/h)
+  bool moveReported_ = false;            // move_no_ign sent for this ignition-off period
   uint32_t cfgRevSeen_ = 0, serverCfgv_ = 0;
   String otaUrl_;
 };

@@ -10,8 +10,7 @@ constexpr const char* PATH_CONFIG   = "/v1/config";
 constexpr const char* MODE_DRIVING = "drv";
 constexpr const char* MODE_STOPPED = "stp";
 constexpr const char* MODE_KEY_OFF = "off";
-constexpr const char* MODE_PARKING = "prk";
-constexpr const char* MODE_HEARTBEAT = "hb";
+constexpr const char* MODE_PARKED = "prk";   // parked watch record (asleep, one per park.sample_s)
 // Events
 constexpr const char* EV_BOOT = "boot";
 constexpr const char* EV_IGN_ON = "ign_on";
@@ -27,6 +26,7 @@ constexpr const char* EV_LOW_VOLT = "low_volt";
 constexpr const char* EV_OTA_OK = "ota_ok";
 constexpr const char* EV_OTA_FAIL = "ota_fail";
 constexpr const char* EV_CMD_DONE = "cmd_done";
+constexpr const char* EV_MOVE_NO_IGN = "move_no_ign";   // d: {m (metres moved), sp (km/h)}
 constexpr const char* EV_OFFLINE = "offline";   // d: {to, dur, why, n, csq, http}
 // HTTP headers sent with every ingest (let the cloud date records that have t = 0)
 constexpr const char* HDR_UPTIME = "X-Uptime";

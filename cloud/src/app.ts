@@ -14,6 +14,7 @@ import { randomToken, sha256, hashPassword, verifyPassword } from "./domain/cryp
 import { deviceFromToken } from "./domain/ingest";
 import { canSeeDevice } from "./domain/rbac";
 import { rawToLitres } from "./domain/fuel";
+import { buildTrack, lateAfterS } from "./domain/track";
 import { buildOutages, silentNowReason } from "./domain/outages";
 import { normalizePlate } from "./domain/plate";
 import { PlaceService } from "./domain/places";
@@ -164,7 +165,7 @@ export function createApp(resolve: (c: Context<Env>) => Deps | Promise<Deps>) {
         place: names[i],
         id: d.id, name: d.name, plate: d.plate, status: d.status, fw: d.fw, hw: d.hw, lastSeen: s ? new Date(s.at).toISOString() : d.lastSeen,
         live: s ? withLitres(s, d.calibration) : null, calibration: d.calibration, cfgv: d.config.cfgv,
-        silentReason: d.status === "approved" ? silentNowReason(s ?? null, d.config.rate.heartbeat_s) : null,
+        silentReason: d.status === "approved" ? silentNowReason(s ?? null, d.config.park?.upload_s ?? 600) : null,
       };
     });
     return c.json(out);
@@ -195,7 +196,26 @@ export function createApp(resolve: (c: Context<Env>) => Deps | Promise<Deps>) {
     if (span <= 0 || span > 92 * 86400) throw new HTTPException(400, { message: "range must be 1 s – 92 days" });
     const step = q.step ?? (span <= 6 * 3600 ? 0 : Math.ceil(span / 2000));
     const rows = await deps(c).store.history(d.id, q.from, q.to, step);
-    return c.json({ step, rows: rows.map((r: any) => ({ ...r, litres: rawToLitres(r.fuel_filt ?? r.fuel_raw, d.calibration) })) });
+    return c.json({ step, rows: rows.map((r: any) => ({
+      ...r, litres: rawToLitres(r.fuel_filt ?? r.fuel_raw, d.calibration), late: (r.delay_s ?? 0) > lateAfterS(d.config, r.ign),
+    })) });
+  });
+
+  /** Route trail for the map: every position with what was measured there (thinned to ≤ 4000 points). */
+  authed.get("/devices/:id/track", requirePermission("fleet.view"), async (c) => {
+    const d = await mustGet(c, c.req.param("id"));
+    const q = z.object({ from: z.coerce.date(), to: z.coerce.date().default(() => new Date()) }).parse(c.req.query());
+    const span = (q.to.getTime() - q.from.getTime()) / 1000;
+    if (span <= 0 || span > 31 * 86400) throw new HTTPException(400, { message: "range must be 1 s – 31 days" });
+    const rows = await deps(c).store.history(d.id, q.from, q.to, span <= 2 * 86400 ? 0 : Math.ceil(span / 4000));
+    return c.json(buildTrack(rows as any, d.config, (raw) => rawToLitres(raw, d.calibration)));
+  });
+
+  /** Place name for one position (map popups). Cached per ~110 m, so repeated clicks cost nothing. */
+  authed.get("/place", requirePermission("fleet.view"), async (c) => {
+    const q = z.object({ lat: z.coerce.number().min(-90).max(90), lon: z.coerce.number().min(-180).max(180) }).parse(c.req.query());
+    const [name] = await places(c).names([{ lat: q.lat, lon: q.lon }]);
+    return c.json({ place: name ?? null });
   });
 
   authed.get("/devices/:id/events", requirePermission("fleet.view"), async (c) => {
@@ -210,10 +230,9 @@ export function createApp(resolve: (c: Context<Env>) => Deps | Promise<Deps>) {
   /** Offline periods and their probable reason (box-reported + detected from gaps). */
   authed.get("/devices/:id/outages", requirePermission("fleet.view"), async (c) => {
     const d = await mustGet(c, c.req.param("id"));
-    const q = z.object({ from: z.coerce.date(), to: z.coerce.date().default(() => new Date()), normal: z.string().optional().transform((v) => v === "1" || v === "true") }).parse(c.req.query());
+    const q = z.object({ from: z.coerce.date(), to: z.coerce.date().default(() => new Date()) }).parse(c.req.query());
     const { gaps, events } = await deps(c).store.outageData(d.id, q.from, q.to, 300);
-    const all = buildOutages(gaps, events, { gapS: 300, heartbeatS: d.config.rate.heartbeat_s });
-    const list = q.normal ? all : all.filter((o) => !o.normal);
+    const list = buildOutages(gaps, events, { gapS: 300 });
     const at = await deps(c).store.positionsAt(d.id, list.map((o) => new Date(o.from)));
     const names = await places(c).names(at);
     return c.json(list.map((o, i) => ({ ...o, place: names[i] })));

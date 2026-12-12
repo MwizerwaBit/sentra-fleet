@@ -38,29 +38,35 @@ for (const c of cars) {
   await store.setTokenHash(c.id, hash);
   await hub.provision(c.id, { tokenHash: hash, config: { ...DEFAULT_CONFIG, cfgv: 2 } });
 
-  // 24 h of history every 2 min; the Prado has an outage 3 h ago (data kept, sent late) and a power cut 9 h ago.
+  // 24 h of history every minute (parked too: parked watch). The Prado has a power cut ~2 h ago and an outage ~1 h ago
+  // (data kept, sent late); the Hilux loses 15 L while parked at night (theft); the Coaster refuels.
   const end = c.online ? now - 30 : now - 4 * 3600;
   let litres = c.litres + 9, lat = c.lat - 0.03, lon = c.lon - 0.02;
   const recs = [];
-  for (let t = end - 86400; t <= end; t += 120) {
+  let theftT = 0;
+  for (let t = end - 86400; t <= end; t += 60) {
     const h = new Date(t * 1000).getUTCHours() + 2;              // Kigali time
     const driving = (h >= 7 && h <= 19 && Math.sin(t / 2400) > -0.2) || (c.id.endsWith("10") && t > now - 2.5 * 3600);
     if (c.id.endsWith("10") && t > now - 2.3 * 3600 && t < now - 1.9 * 3600) continue;   // power cut: no data
     const sp = driving ? 25 + 30 * Math.abs(Math.sin(t / 700)) : 0;
     if (driving) { lat += Math.sin(t / 900) * 0.0009; lon += Math.cos(t / 1100) * 0.0009; litres = Math.max(5, litres - 0.012 * sp / 30); }
-    if (c.id.endsWith("47") && Math.abs(t - (now - 6 * 3600)) < 60) litres += 45;   // refuel
+    if (c.id.endsWith("47") && Math.abs(t - (now - 6 * 3600)) < 30) litres += 45;   // refuel
+    if (c.id.endsWith("22") && h === 2 && !theftT) { litres -= 15; theftT = t; }   // drained while parked, 02:00
     const late = c.id.endsWith("10") && t > now - 1.0 * 3600 && t < now - 0.6 * 3600;
-    recs.push({ t, sp, la: lat, lo: lon, ig: driving || (h >= 7 && h <= 20) ? 1 : 0, fr: mvFor(litres) + (Math.random() - 0.5) * 60, ff: mvFor(litres), late });
+    const ig = driving || (h >= 7 && h <= 20) ? 1 : 0;
+    const delay = late ? now - 0.6 * 3600 + 60 - t : ig ? 3 : 600 - (t % 600) + 20;   // parked: sent every 10 min
+    recs.push({ t, sp, la: lat, lo: lon, ig, fr: mvFor(litres) + (Math.random() - 0.5) * 60, ff: mvFor(litres), delay });
   }
   const tail = recs[recs.length - 1];
-  tail.la = c.lat; tail.lo = c.lon; tail.sp = c.drive ? 42 : 0; tail.ig = c.online ? 1 : 0;
+  const dLa = c.lat - tail.la, dLo = c.lon - tail.lo;   // shift the walk so it ends where the vehicle is now
+  for (const r of recs) { r.la += dLa; r.lo += dLo; } tail.sp = c.drive ? 42 : 0; tail.ig = c.online ? 1 : 0;
   // last records = current state
   const mk = (r: typeof recs[number], q: number) => ({ t: r.t, u: r.t - (now - 86400), q, la: +r.la.toFixed(6), lo: +r.lo.toFixed(6), sp: +r.sp.toFixed(1), hd: 90, sa: 9, hp: 0.9, fr: Math.round(r.fr), ff: Math.round(r.ff), ig: r.ig as 0 | 1, vb: r.ig ? 13.9 : 12.5, m: (r.sp > 3 ? "drv" : r.ig ? "stp" : "off") as any });
   await store.insertRecords(recs.map((r, i) => ({
-    dev: c.id, ts: new Date(r.t * 1000), receivedAt: new Date((r.late ? now - 0.6 * 3600 + 60 : r.t + 3) * 1000),
-    tq: 0, delayS: r.late ? now - 0.6 * 3600 + 60 - r.t : 3, boot: 5, seq: i,
+    dev: c.id, ts: new Date(r.t * 1000), receivedAt: new Date((r.t + r.delay) * 1000),
+    tq: 0, delayS: r.delay, boot: 5, seq: i,
     lat: r.la, lon: r.lo, speed: r.sp, heading: 90, sats: 9, hdop: 0.9, fuelRaw: r.fr, fuelFilt: r.ff, ign: r.ig, vbat: r.ig ? 13.9 : 12.5,
-    mode: r.sp > 3 ? "drv" : "stp", net: "cell",
+    mode: r.sp > 3 ? "drv" : r.ig ? "stp" : "prk", net: "cell",
   })));
   const ev = [
     { dev: c.id, ts: new Date((now - 20 * 3600) * 1000), kind: "ign_on" },
@@ -70,6 +76,7 @@ for (const c of cars) {
     { dev: c.id, ts: new Date((now - 1.9 * 3600) * 1000), kind: "boot", data: { rr: "poweron", wake: 0 } } as any,
     { dev: c.id, ts: new Date((now - 1.0 * 3600) * 1000), kind: "offline", data: { to: now - 0.6 * 3600, dur: 1440, why: "no_coverage", n: 17, csq: 99, http: 0 } } as any,
   );
+  if (theftT) ev.push({ dev: c.id, ts: new Date(theftT * 1000), kind: "fuel_jump", data: { d: 450, src: "adc", parked: 1 } } as any);
   if (c.id.endsWith("47")) ev.push({ dev: c.id, ts: new Date((now - 6 * 3600) * 1000), kind: "fuel_jump", data: { d: -1340, src: "adc" } } as any);
   await store.insertEvents(ev);
 

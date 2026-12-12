@@ -4,7 +4,7 @@
 
 static const char* NS = "sentra_id";
 
-void DeviceIdentity::begin() {
+void DeviceIdentity::begin(uint32_t keepBoot) {
   uint64_t mac = ESP.getEfuseMac();  // byte 0 of the MAC is the lowest byte
   char buf[20];
   snprintf(buf, sizeof(buf), "sb-%02x%02x%02x%02x%02x%02x",
@@ -14,8 +14,12 @@ void DeviceIdentity::begin() {
   Preferences p;
   p.begin(NS, false);
   token_ = p.getString("token", "");
-  boot_ = p.getUInt("boot", 0) + 1;
-  p.putUInt("boot", boot_);
+  if (keepBoot) {
+    boot_ = keepBoot;                     // parked watch wakes every minute: never write flash per wake
+  } else {
+    boot_ = p.getUInt("boot", 0) + 1;     // real start (power, reset, crash)
+    p.putUInt("boot", boot_);
+  }
   p.end();
   LOGI("ID", "%s boot=%lu token=%s", id_.c_str(), (unsigned long)boot_, hasToken() ? "yes" : "no");
 }

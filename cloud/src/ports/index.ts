@@ -47,7 +47,7 @@ export interface LiveSummary {
 export interface TelemetryRow {
   dev: string; ts: Date; receivedAt: Date; boot: number; seq: number;
   tq: 0 | 1 | 2;           // time quality: measured · rebuilt from uptime · arrival time
-  delayS: number;          // how late it arrived (s); > 120 = was stored on SD during an outage
+  delayS: number;          // how late it arrived (s); see domain/track.ts lateAfterS
   lat?: number; lon?: number; speed?: number; heading?: number; sats?: number; hdop?: number;
   fuelRaw?: number; fuelFilt?: number; ign: number; vbat?: number; mode: string; net: string;
 }
