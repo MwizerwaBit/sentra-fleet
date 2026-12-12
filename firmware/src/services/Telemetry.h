@@ -1,0 +1,45 @@
+// Collects records and events and serializes upload batches (protocol v1).
+#pragma once
+#include <Arduino.h>
+#include <ArduinoJson.h>
+#include <vector>
+#include <functional>
+
+struct Record {
+  uint32_t t = 0, q = 0;
+  bool fix = false;
+  double la = 0, lo = 0;
+  float sp = 0, hd = 0, hp = 99.9f, fr = NAN, ff = NAN, vb = 0;
+  uint8_t sa = 0, ig = 0;
+  const char* m = "stp";
+};
+
+struct Event {
+  uint32_t t = 0;
+  const char* k = "";
+  String d;   // optional JSON object text, e.g. {"mv":-312}
+};
+
+class Telemetry {
+ public:
+  static constexpr size_t MAX_RECORDS = 120;
+  static constexpr size_t MAX_EVENTS = 30;
+
+  uint32_t nextSeq() { return seq_++; }
+  void addRecord(const Record& r);
+  void addEvent(uint32_t t, const char* kind, const String& detailJson = "");
+  bool hasUrgent() const { return urgent_; }
+  size_t pendingRecords() const { return recs_.size(); }
+  size_t pendingEvents() const { return evs_.size(); }
+  bool empty() const { return recs_.empty() && evs_.empty(); }
+
+  /** Build the batch JSON and clear the buffers. `health` fills the "h" object. */
+  String takeBatch(const String& dev, const char* fw, uint32_t cfgv, uint32_t boot, const char* net,
+                   const std::function<void(JsonObject)>& health);
+
+ private:
+  std::vector<Record> recs_;
+  std::vector<Event> evs_;
+  uint32_t seq_ = 0;
+  bool urgent_ = false;
+};
