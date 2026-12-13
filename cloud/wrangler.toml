@@ -35,7 +35,7 @@ crons = ["17 1 * * *"]
 [vars]
 FLUSH_SECONDS = "900"          # how often each DeviceHub writes its buffer to Postgres
 RETENTION_DAYS = "30"          # detailed records kept in Postgres
-CORS_ORIGIN = "*"              # set to the dashboard URL in production (docs/DEPLOY.md step 7)
+CORS_ORIGIN = "https://sentra-fleet.mhonorefsec.workers.dev"              # set to the dashboard URL in production (docs/DEPLOY.md step 7)
 # Place names: public OSM Nominatim by default (max 4 new lookups/min, cached forever).
 # For larger fleets point this at your own Nominatim (Rwanda extract) or a provider; "off" disables lookups.
 GEOCODER_URL = "https://nominatim.openstreetmap.org"
