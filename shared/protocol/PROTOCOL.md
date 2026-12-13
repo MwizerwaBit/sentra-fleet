@@ -19,7 +19,7 @@ Request header `X-Provision-Key`. Body:
 Response:
 | Status | Body | Device action |
 |---|---|---|
-| 202 | `{ "state": "pending", "retry": 300 }` | Wait `retry` s, ask again |
+| 202 | `{ "state": "pending", "retry": 60 }` | Wait `retry` s, ask again |
 | 200 | `{ "state": "approved", "token": "…" }` | Store token, start telemetry |
 | 403 | `{ "state": "rejected" }` | Stop, slow retry (1 h) |
 

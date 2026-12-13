@@ -1,4 +1,5 @@
 /** All vehicles: plate, state, fuel, last contact, and why a vehicle is silent. New boxes first. */
+import { useState } from "react";
 import type { WidgetProps } from "./types";
 import { api, can, type DeviceSummary } from "../lib/api";
 import { freshness } from "../lib/fleet";
@@ -10,15 +11,20 @@ import { useToast } from "../components/Toasts";
 
 const order = (d: DeviceSummary) => (d.status === "pending" ? 0 : freshness(d.live?.at) === "stale" ? 1 : 2);
 
-export function VehicleList({ fleet, selected, select, me, openDevice }: WidgetProps) {
+export function VehicleList({ fleet, selected, select, me, openDevice, reload }: WidgetProps) {
   const toast = useToast();
+  const [busy, setBusy] = useState<string | null>(null);   // box being approved: one click only
   const rows = [...fleet].filter((d) => d.status !== "rejected")
     .sort((a, b) => order(a) - order(b) || (a.plate || a.name || a.id).localeCompare(b.plate || b.name || b.id));
   if (!rows.length) return <Empty icon="car">No vehicles yet. Power on a Sentra Box with the provision key set.</Empty>;
 
-  const approve = (d: DeviceSummary) => api.approve(d.id)
-    .then(() => toast("Approved. The box receives its access within 5 minutes."))
-    .catch((e) => toast(e.message, "bad"));
+  const approve = (d: DeviceSummary) => {
+    setBusy(d.id);
+    api.approve(d.id)
+      .then(() => { toast("Approved. The box connects within a minute."); reload(); })
+      .catch((e) => toast(e.message, "bad"))
+      .finally(() => setBusy(null));
+  };
 
   return (
     <ul className="vlist">
@@ -33,6 +39,8 @@ export function VehicleList({ fleet, selected, select, me, openDevice }: WidgetP
               <div className="vitem-name">{d.name || (d.status === "pending" ? `New box ${d.id}` : d.id)}</div>
               {d.status === "pending" ? (
                 <div className="vitem-line"><Chip tone="warn">Waiting approval</Chip></div>
+              ) : d.status === "approved" && d.hasToken === false ? (
+                <div className="vitem-line"><Chip tone="info">Approved · box connects within a minute</Chip></div>
               ) : (
                 <div className="vitem-line">
                   <Chip tone={state.tone}>{state.label}</Chip>
@@ -46,7 +54,9 @@ export function VehicleList({ fleet, selected, select, me, openDevice }: WidgetP
             </div>
             <div className="vitem-act">
               {d.status === "pending" && can(me.role, "approve") && (
-                <button className="btn sm" onClick={(e) => { e.stopPropagation(); approve(d); }}>Approve</button>
+                <button className="btn sm" disabled={busy === d.id} onClick={(e) => { e.stopPropagation(); approve(d); }}>
+                  {busy === d.id ? "Approving…" : "Approve"}
+                </button>
               )}
               <button className="icon-btn" aria-label={`Open ${d.plate || d.name || d.id}`} onClick={(e) => { e.stopPropagation(); openDevice(d.id); }}>
                 <Icon name="chevron" />

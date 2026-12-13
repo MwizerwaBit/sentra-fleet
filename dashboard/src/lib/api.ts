@@ -13,6 +13,8 @@ export interface DeviceSummary {
   name: string;     // model / description ("Prado TX-L")
   plate: string;    // plate number ("RAD 123 A"), "" when not set — the vehicle's tag on the map
   status: "pending" | "approved" | "rejected"; fw: string; hw: string;
+  /** The box has collected its access token (false right after approval, until the box asks again). */
+  hasToken?: boolean;
   lastSeen: string | null; live: Live | null; calibration: Calibration; cfgv: number;
   /** Why a vehicle is silent right now (null when online). */
   silentReason?: string | null;

@@ -46,7 +46,7 @@ describe("device + dashboard flow", () => {
     const reg = () => t.call("POST", "/v1/register", { v: 1, dev: DEV, fw: "0.1.0", hw: "proto-a" }, { "X-Provision-Key": PK });
     const pending = await reg();
     expect(pending.status).toBe(202);
-    expect(await pending.json()).toEqual({ state: "pending", retry: 300 });   // PROTOCOL.md §1
+    expect(await pending.json()).toEqual({ state: "pending", retry: 60 });   // PROTOCOL.md §1
     expect((await t.call("POST", `/api/devices/${DEV}/approve`, undefined, as(admin))).status).toBe(200);
 
     const r2 = await reg();

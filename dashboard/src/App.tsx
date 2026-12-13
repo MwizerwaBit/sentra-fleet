@@ -25,7 +25,7 @@ export function App() {
 }
 
 function Signed({ me, onLogout }: { me: Me; onLogout: () => void }) {
-  const { devices, error, connected } = useFleet();
+  const { devices, error, connected, reload } = useFleet();
   const [route, setRoute] = useState<Route>(parseHash);
   const [selected, setSelected] = useState<string | null>(null);
   const [editing, setEditing] = useState(false);
@@ -55,7 +55,7 @@ function Signed({ me, onLogout }: { me: Me; onLogout: () => void }) {
       )}>
       {error && <div className="notice tone-bad" role="alert"><Icon name="alert" />Cannot reach the server: {error}. Showing the last data received.</div>}
       <main className="content">
-        {route.page === "board" && <Board fleet={devices} selected={selected} select={setSelected} me={me} openDevice={openDevice} editing={editing} focus={focus} setFocus={setFocus} />}
+        {route.page === "board" && <Board fleet={devices} selected={selected} select={setSelected} me={me} openDevice={openDevice} editing={editing} focus={focus} setFocus={setFocus} reload={reload} />}
         {route.page === "device" && <DevicePage id={route.id} me={me} live={current} onBack={back} />}
         {route.page === "users" && <UsersPage me={me} fleet={devices} />}
       </main>
