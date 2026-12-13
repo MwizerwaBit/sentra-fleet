@@ -20,6 +20,8 @@ export function dateTime(t: string | number): string {
 }
 
 export const fixed = (v: number | null | undefined, digits = 0) => (v == null || Number.isNaN(v) ? "—" : v.toFixed(digits));
+/** Litres, the same way everywhere (tiles, list, map, charts, events). */
+export const litresText = (v: number | null | undefined) => fixed(v, 1);
 
 /** Car battery charge estimate from voltage (12 V or 24 V system, detected from the reading). */
 export function batteryPct(v: number | null | undefined): number | null {

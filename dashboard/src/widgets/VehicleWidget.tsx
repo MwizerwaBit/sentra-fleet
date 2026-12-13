@@ -3,7 +3,7 @@ import type { WidgetProps } from "./types";
 import { SpeedGauge } from "../components/SpeedGauge";
 import { Chip, Empty, PlaceLine, PlateTag, StatTile } from "../components/ui";
 import { usePlaceAttribution } from "../lib/meta";
-import { ago, batteryPct, fixed, signalPct } from "../lib/format";
+import { ago, batteryPct, fixed, litresText, signalPct } from "../lib/format";
 import { vehicleState } from "../lib/text";
 import { csqToDbm } from "@sentra/protocol";
 
@@ -40,7 +40,7 @@ export function VehicleWidget({ fleet, selected, openDevice }: WidgetProps) {
       </div>
       <div className="hero-right">
         <StatTile icon="fuel" label="Fuel" tone={fuelPct != null && fuelPct < 15 ? "bad" : "accent"}
-          value={s?.litres != null ? s.litres.toFixed(0) : s?.ff != null ? Math.round(s.ff) : "—"}
+          value={s?.litres != null ? litresText(s.litres) : s?.ff != null ? Math.round(s.ff) : "—"}
           unit={s?.litres != null ? `L of ${d.calibration.tank}` : s?.ff != null ? "mV (not calibrated)" : undefined}
           progress={fuelPct} />
         <StatTile icon="battery" label="Car battery" value={fixed(s?.vb, 1)} unit="V"

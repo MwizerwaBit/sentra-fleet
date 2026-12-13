@@ -92,6 +92,7 @@
 
 /* Point details: chart tooltips and route-trail popups share one look. */
 .pinfo { font-size: 12px; line-height: 1.4; min-width: 190px; color: var(--text); }
+.pinfo-title { font-weight: 700; color: var(--accent); margin-bottom: 2px; }
 .pinfo-time { margin-bottom: 2px; }
 .pinfo-place { color: var(--muted); margin-bottom: 4px; }
 .pinfo table { border-collapse: collapse; width: 100%; }

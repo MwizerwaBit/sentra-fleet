@@ -7,7 +7,7 @@ import { Empty } from "../components/ui";
 import { Icon } from "../components/Icon";
 
 export function EventsWidget({ selected, fleet }: WidgetProps) {
-  const { data: events } = useEvents(selected, 7 * 86400, useTick(fleet, selected, 120_000));
+  const { data: events } = useEvents(selected, 7 * 86400, useTick(fleet, selected));
   if (!selected) return <Empty icon="events">Select a vehicle.</Empty>;
   if (!events.length) return <Empty icon="events">No events in the last 7 days.</Empty>;
   return (

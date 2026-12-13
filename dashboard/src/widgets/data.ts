@@ -6,8 +6,11 @@ export const RANGES = { "1h": 3600, "6h": 6 * 3600, "24h": 86400, "7d": 7 * 8640
 export type RangeKey = keyof typeof RANGES;
 export const RANGE_KEYS = Object.keys(RANGES) as RangeKey[];
 
-/** Changes when the selected vehicle sends something new (at most every `everyMs`). */
-export function useTick(fleet: DeviceSummary[], dev: string | null, everyMs = 300_000) {
+/**
+ * Changes when the selected vehicle sends something new (at most every `everyMs`), so charts, route
+ * and events stay in step with the live tiles (the box uploads every 30 s moving, 2 min stopped).
+ */
+export function useTick(fleet: DeviceSummary[], dev: string | null, everyMs = 30_000) {
   const at = fleet.find((d) => d.id === dev)?.live?.at ?? 0;
   return Math.floor(at / everyMs);
 }

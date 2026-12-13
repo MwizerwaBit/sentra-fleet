@@ -19,4 +19,23 @@ export function rawToLitres(raw: number | null | undefined, cal: Calibration | n
   return null;
 }
 
+/**
+ * Litres for a fuel_jump event (the box reports the change in raw units: mV or per-mille).
+ * Level after = first record at or after the event; level before = after − delta. Calibration
+ * may be non-linear, so the change is computed from both levels, not from the delta alone.
+ */
+export function jumpLitres(
+  delta: number, atMs: number, rows: { ts: Date | string; fuel_filt?: number | null; fuel_raw?: number | null }[],
+  cal: Calibration | null | undefined,
+): { l: number; dl: number } | null {
+  if (!Number.isFinite(delta)) return null;
+  const r = rows.find((x) => +new Date(x.ts) >= atMs - 5000 && (x.fuel_filt ?? x.fuel_raw) != null);
+  if (!r) return null;
+  const after = +(r.fuel_filt ?? r.fuel_raw)!;
+  const la = rawToLitres(after, cal), lb = rawToLitres(after - delta, cal);
+  if (la == null || lb == null) return null;
+  const one = (v: number) => Math.round(v * 10) / 10;
+  return { l: one(la), dl: one(la - lb) };
+}
+
 export const DEFAULT_CALIBRATION: Calibration = { unit: "mv", tank: 87, points: [] };

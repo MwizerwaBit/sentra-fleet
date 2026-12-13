@@ -13,7 +13,7 @@ import type { Geocoder, LiveHub, LiveSummary, RateGate, Store, UserRow } from ".
 import { randomToken, sha256, hashPassword, verifyPassword } from "./domain/crypto";
 import { deviceFromToken } from "./domain/ingest";
 import { canSeeDevice } from "./domain/rbac";
-import { rawToLitres } from "./domain/fuel";
+import { jumpLitres, rawToLitres } from "./domain/fuel";
 import { buildTrack, lateAfterS } from "./domain/track";
 import { mergeEvents, mergeHistory, type HistoryRow } from "./domain/unsaved";
 import { buildOutages, silentNowReason } from "./domain/outages";
@@ -228,7 +228,17 @@ export function createApp(resolve: (c: Context<Env>) => Deps | Promise<Deps>) {
     const d = await mustGet(c, c.req.param("id"));
     const q = z.object({ from: z.coerce.date(), to: z.coerce.date().default(() => new Date()) }).parse(c.req.query());
     const [saved, unsaved] = await Promise.all([deps(c).store.events(d.id, q.from, q.to), deps(c).hub.unsaved(d.id)]);
-    const events = mergeEvents(saved, unsaved.events, q.from, q.to);
+    const merged = mergeEvents(saved, unsaved.events, q.from, q.to);
+    // Fuel jumps in litres too, so events match the fuel tile and chart (newest 50; each needs a short read).
+    let budget = 50;
+    const events = await Promise.all(merged.map(async (e) => {
+      const delta = (e.data as { d?: number } | undefined)?.d;
+      if (e.kind !== "fuel_jump" || typeof delta !== "number" || budget-- <= 0) return e;
+      const at = new Date(e.ts).getTime(), from = new Date(at - 5000), to = new Date(at + 180_000);
+      const rows = mergeHistory((await deps(c).store.history(d.id, from, to, 0)) as unknown as HistoryRow[], unsaved.records, from, to, 0);
+      const l = jumpLitres(delta, at, rows, d.calibration);
+      return l ? { ...e, data: { ...(e.data as object), ...l } } : e;
+    }));
     const at = await deps(c).store.positionsAt(d.id, events.map((e) => new Date(e.ts)));
     const names = await places(c).names(at);
     return c.json(events.map((e, i) => ({ ...e, place: names[i] })));

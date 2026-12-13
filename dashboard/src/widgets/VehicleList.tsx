@@ -3,7 +3,7 @@ import { useState } from "react";
 import type { WidgetProps } from "./types";
 import { api, can, type DeviceSummary } from "../lib/api";
 import { freshness } from "../lib/fleet";
-import { ago } from "../lib/format";
+import { ago, litresText } from "../lib/format";
 import { FRESH_TEXT, FRESH_TONE, vehicleState } from "../lib/text";
 import { Chip, Dot, Empty, PlaceLine, PlateTag } from "../components/ui";
 import { Icon } from "../components/Icon";
@@ -45,7 +45,7 @@ export function VehicleList({ fleet, selected, select, me, openDevice, reload }:
                 <div className="vitem-line">
                   <Chip tone={state.tone}>{state.label}</Chip>
                   {s?.sp != null && state.gear === "D" && <b>{Math.round(s.sp)} km/h</b>}
-                  {s?.litres != null && <span><Icon name="fuel" size={13} /> <b>{s.litres.toFixed(0)} L</b></span>}
+                  {s?.litres != null && <span><Icon name="fuel" size={13} /> <b>{litresText(s.litres)} L</b></span>}
                   <span title={FRESH_TEXT[f]}><Dot tone={FRESH_TONE[f]} /> {ago(s?.at ?? d.lastSeen)}</span>
                 </div>
               )}

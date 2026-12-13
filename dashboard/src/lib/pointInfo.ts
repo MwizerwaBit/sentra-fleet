@@ -1,11 +1,13 @@
 /**
  * What was measured at one moment, as shown in chart tooltips and route-trail popups (same words everywhere).
  */
-import { fixed } from "./format";
+import { fixed, litresText } from "./format";
 
 export interface PointInfo {
   ts: string; speed?: number | null; litres?: number | null; raw?: number | null; ign?: number | null; vbat?: number | null;
   late?: boolean; place?: string | null;
+  /** Heading above the time, e.g. "Latest reading". */
+  title?: string;
 }
 
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
@@ -14,10 +16,11 @@ export function pointInfoHtml(p: PointInfo, opts: { hint?: string } = {}): strin
   const d = new Date(p.ts);
   const date = d.toLocaleDateString([], { weekday: "short", day: "2-digit", month: "short", year: "numeric" });
   const time = d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
-  const fuel = p.litres != null ? `${fixed(p.litres, 1)} L` : p.raw != null ? `${fixed(p.raw)} mV (not calibrated)` : "—";
+  const fuel = p.litres != null ? `${litresText(p.litres)} L` : p.raw != null ? `${fixed(p.raw)} mV (not calibrated)` : "—";
   const state = !p.ign ? "Parked (ignition off)" : (p.speed ?? 0) > 3 ? "Driving" : "Idling (ignition on)";
   const row = (k: string, v: string) => `<tr><th>${k}</th><td>${v}</td></tr>`;
   return `<div class="pinfo">
+    ${p.title ? `<div class="pinfo-title">${esc(p.title)}</div>` : ""}
     <div class="pinfo-time"><b>${time}</b> · ${date}</div>
     ${p.place ? `<div class="pinfo-place">${esc(p.place)}</div>` : ""}
     <table>${row("Speed", p.speed != null ? `${fixed(p.speed)} km/h` : "—")}${row("Fuel", fuel)}${row("State", state)}${row("Battery", p.vbat != null ? `${fixed(p.vbat, 1)} V` : "—")}</table>

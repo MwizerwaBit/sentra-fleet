@@ -37,8 +37,11 @@ export function eventDetail(kind: string, d: Record<string, any>): string {
   switch (kind) {
     case "boot": return `restart cause: ${RESET_TEXT[d.rr] ?? d.rr ?? "?"}`;
     case "offline": return `${Math.round((d.dur ?? 0) / 60)} min, ${WHY_TEXT[d.why] ?? d.why}, ${d.n ?? 0} failed uploads, data kept`;
-    // The sign depends on the sender (on many cars the voltage FALLS as the tank fills): show the raw change.
-    case "fuel_jump": return `sender changed ${d.d > 0 ? "+" : ""}${d.d} ${d.src === "obd" ? "‰" : "mV"}${d.parked ? " while parked" : ""}`;
+    // Calibrated: litres (the cloud adds l = level after, dl = change). Otherwise the raw change, whose
+    // sign depends on the sender (on many cars the voltage FALLS as the tank fills).
+    case "fuel_jump": return d.dl != null
+      ? `${d.dl > 0 ? "+" : ""}${d.dl.toFixed(1)} L, now ${d.l.toFixed(1)} L${d.parked ? " while parked" : ""}`
+      : `sender changed ${d.d > 0 ? "+" : ""}${d.d} ${d.src === "obd" ? "‰" : "mV"}${d.parked ? " while parked" : ""}`;
     case "cfg_applied": return `settings v${d.cfgv}`;
     case "low_volt": return `${d.v} V${d.parked ? " while parked" : ""}`;
     case "move_no_ign": return d.m ? `moved ${d.m} m while parked` : `driving at ${d.sp} km/h with ignition off (towed, theft or wiring)`;

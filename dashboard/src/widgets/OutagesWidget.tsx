@@ -13,7 +13,7 @@ const CAUSE_ICON: Record<string, IconName> = {
 
 export function OutagesWidget({ selected, fleet }: WidgetProps) {
   const d = fleet.find((x) => x.id === selected);
-  const { data: list } = useOutages(selected, 7 * 86400, useTick(fleet, selected, 120_000));
+  const { data: list } = useOutages(selected, 7 * 86400, useTick(fleet, selected));
   if (!d) return <Empty icon="offline">Select a vehicle.</Empty>;
   return (
     <div className="wcol">

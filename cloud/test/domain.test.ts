@@ -6,6 +6,7 @@ import { batchKey, batchToRows, clockOffset, deviceFromToken, summarize } from "
 import { buildOutages, silentNowReason } from "../src/domain/outages";
 import { buildTrack, lateAfterS } from "../src/domain/track";
 import { mergeEvents, mergeHistory } from "../src/domain/unsaved";
+import { jumpLitres } from "../src/domain/fuel";
 import { DEFAULT_CONFIG } from "@sentra/protocol";
 import { normalizePlate } from "../src/domain/plate";
 import { PlaceService, placeKey, shortAddress } from "../src/domain/places";
@@ -227,5 +228,18 @@ describe("unsaved rows (live charts before the database write)", () => {
     const db = [{ dev: "d", ts: T(1), kind: "ign_on" }];
     const out = mergeEvents(db, [{ dev: "d", ts: T(1), kind: "ign_on" }, { dev: "d", ts: T(5), kind: "fuel_jump", data: { d: -300 } }], T(0), T(10));
     expect(out.map((e) => e.kind)).toEqual(["fuel_jump", "ign_on"]);
+  });
+});
+
+describe("fuel jump in litres", () => {
+  const cal = { unit: "mv" as const, tank: 80, points: [[500, 0], [2500, 80]] as [number, number][] };
+  const at = Date.UTC(2026, 11, 13, 20, 0);
+  it("uses the level after the event and the reported change", () => {
+    const rows = [{ ts: new Date(at - 60_000), fuel_filt: 2000 }, { ts: new Date(at + 2_000), fuel_filt: 1500 }];
+    expect(jumpLitres(-500, at, rows, cal)).toEqual({ l: 40, dl: -20 });
+  });
+  it("gives nothing without calibration or a following record", () => {
+    expect(jumpLitres(-500, at, [{ ts: new Date(at + 2_000), fuel_filt: 1500 }], null)).toBeNull();
+    expect(jumpLitres(-500, at, [{ ts: new Date(at - 60_000), fuel_filt: 1500 }], cal)).toBeNull();
   });
 });

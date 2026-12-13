@@ -3,6 +3,8 @@
  * can be told apart at a glance. Tiles follow the light/dark theme (Esri Canvas, no API key).
  * The selected vehicle's route trail shows where it passed (also while offline: data kept on the card);
  * hover or click any point of it for time, speed, fuel and battery there.
+ * Clicking a vehicle shows its latest reading (the same values as the vehicle tiles); the trail ends at
+ * the last GPS position, which can be older (GPS checked every 5 min while parked, none indoors).
  */
 import { useEffect, useRef, useState } from "react";
 import maplibregl, { type Map as MlMap, type Marker } from "maplibre-gl";
@@ -40,7 +42,7 @@ function markerElement(onClick: () => void) {
   const root = document.createElement("div");
   root.className = "vmarker";
   root.innerHTML = `<div class="vmarker-pin"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2 4 21l8-4 8 4z"/></svg></div><span class="plate plate-sm"></span>`;
-  root.onclick = onClick;
+  root.onclick = (e) => { e.stopPropagation(); onClick(); };   // not also a click on the trail below
   return root;
 }
 
@@ -78,7 +80,7 @@ export function MapWidget({ fleet, selected, select, focus, setFocus }: WidgetPr
   const { theme } = useTheme();
   const t = useTokens();
   const [trail, setTrail] = useState<Trail>("24h");
-  const { data: track } = useTrack(selected, trail === "Off" ? 0 : RANGES[trail], useTick(fleet, selected, 120_000));
+  const { data: track } = useTrack(selected, trail === "Off" ? 0 : RANGES[trail], useTick(fleet, selected));
   const trackRef = useRef<TrackPoint[]>([]);
   trackRef.current = selected && trail !== "Off" ? track : [];
   const tokensRef = useRef(t);
@@ -97,6 +99,8 @@ export function MapWidget({ fleet, selected, select, focus, setFocus }: WidgetPr
   selectedRef.current = selected;
   const showRef = useRef<(i: number) => void>(() => {});
   const unpinRef = useRef<() => void>(() => {});
+  const liveShown = useRef<string | null>(null);   // vehicle whose latest reading is in the popup
+  const showLiveRef = useRef<(id: string) => void>(() => {});
 
   // Markers are positioned in map pixels; re-place them after the grid resizes the map.
   const placeMarkers = () => { for (const mk of markers.current.values()) mk.setLngLat(mk.getLngLat()); };
@@ -124,14 +128,29 @@ export function MapWidget({ fleet, selected, select, focus, setFocus }: WidgetPr
     const show = (i: number, place?: string | null) => {
       const p = trackRef.current[i];
       if (!p) return;
+      liveShown.current = null;
       markTrailPoint(m, p);
-      popup.current!.setLngLat([p.lon, p.lat])
-        .setHTML(pointInfoHtml({ ...p, place }, { hint: pinned.current === i ? undefined : "Click to keep open and see the place" })).addTo(m);
+      const live = fleetRef.current.find((d) => d.id === selectedRef.current)?.live;
+      const older = i === trackRef.current.length - 1 && live?.t != null && live.t * 1000 - Date.parse(p.ts) > 120_000;
+      const hint = older ? "Last GPS position. Tap the vehicle for its latest reading."
+        : pinned.current === i ? undefined : "Click to keep open and see the place";
+      popup.current!.setLngLat([p.lon, p.lat]).setHTML(pointInfoHtml({ ...p, place }, { hint })).addTo(m);
     };
-    const unpin = () => { pinned.current = -1; popup.current!.remove(); markTrailPoint(m, null); };
-    m.getCanvas().addEventListener("mouseleave", () => { if (pinned.current < 0) { popup.current!.remove(); markTrailPoint(m, null); } });
+    const unpin = () => { pinned.current = -1; liveShown.current = null; popup.current!.remove(); markTrailPoint(m, null); };
+    showLiveRef.current = (id) => {
+      const d = fleetRef.current.find((x) => x.id === id), s = d?.live;
+      if (!d || !s || s.la == null || s.lo == null) return;
+      pinned.current = -1;
+      liveShown.current = id;
+      markTrailPoint(m, null);
+      popup.current!.setLngLat([s.lo, s.la]).setHTML(pointInfoHtml({
+        title: `Latest reading · ${vehicleLabel(d)}`, ts: new Date((s.t ?? s.at / 1000) * 1000).toISOString(),
+        speed: s.sp, litres: s.litres, raw: s.ff ?? s.fr, ign: s.ig, vbat: s.vb, place: d.place,
+      })).addTo(m);
+    };
+    m.getCanvas().addEventListener("mouseleave", () => { if (pinned.current < 0 && !liveShown.current) { popup.current!.remove(); markTrailPoint(m, null); } });
     m.on("mousemove", (e) => {
-      if (pinned.current >= 0) return;
+      if (pinned.current >= 0 || liveShown.current) return;
       const i = pointNear(m, trackRef.current, e.point.x, e.point.y);
       m.getCanvas().style.cursor = i >= 0 ? "pointer" : "";
       if (i >= 0) show(i); else { popup.current!.remove(); markTrailPoint(m, null); }
@@ -185,7 +204,7 @@ export function MapWidget({ fleet, selected, select, focus, setFocus }: WidgetPr
     m.easeTo({ center: [pts[i].lon, pts[i].lat], zoom: Math.max(m.getZoom(), 14), duration: 600 });
   }, [focus, track]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  useEffect(() => { unpinRef.current(); fitTrail.current = true; }, [selected]);
+  useEffect(() => { if (liveShown.current !== selected) unpinRef.current(); fitTrail.current = true; }, [selected]);
 
   useEffect(() => {
     const m = map.current;
@@ -197,11 +216,13 @@ export function MapWidget({ fleet, selected, select, focus, setFocus }: WidgetPr
       seen.add(d.id);
       let mk = markers.current.get(d.id);
       if (!mk) {
-        mk = new maplibregl.Marker({ element: markerElement(() => select(d.id)), anchor: "top", offset: [0, -15] }).setLngLat([s.lo, s.la]).addTo(m);
+        const id = d.id;
+        mk = new maplibregl.Marker({ element: markerElement(() => { select(id); showLiveRef.current(id); }), anchor: "top", offset: [0, -15] }).setLngLat([s.lo, s.la]).addTo(m);
         markers.current.set(d.id, mk);
       }
       mk.setLngLat([s.lo, s.la]);
       updateMarker(mk.getElement(), d, d.id === selected);
+      if (liveShown.current === d.id) showLiveRef.current(d.id);   // keep the open popup current
     }
     for (const [id, mk] of markers.current) if (!seen.has(id)) { mk.remove(); markers.current.delete(id); }
     if (!fitted.current) fitAll(false);
