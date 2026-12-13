@@ -130,6 +130,17 @@ export class FleetHub extends DurableObject<Env> {
     }
   }
 
+  /** System-wide rate gate (this object is a singleton): sliding one-minute window, at most 1 per second. */
+  private gateHits = new Map<string, number[]>();
+  async take(name: string, perMinute: number): Promise<boolean> {
+    const now = Date.now();
+    const list = (this.gateHits.get(name) ?? []).filter((t) => now - t < 60_000);
+    const ok = list.length < perMinute && (!list.length || now - list[list.length - 1] >= 1000);
+    if (ok) list.push(now);
+    this.gateHits.set(name, list);
+    return ok;
+  }
+
   async snapshot(): Promise<LiveSummary[]> {
     const all = await this.ctx.storage.list<LiveSummary>({ prefix: "s:" });
     return [...all.values()];

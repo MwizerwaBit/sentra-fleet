@@ -9,7 +9,7 @@ void Telemetry::addEvent(uint32_t t, const char* kind, const String& detailJson,
   if (evs_.size() >= MAX_EVENTS) evs_.erase(evs_.begin());
   Event e;
   e.t = t; e.k = kind; e.d = detailJson;
-  e.u = uptime == UINT32_MAX ? millis() / 1000 : uptime;
+  e.u = uptime == UINT32_MAX ? uptimeS() : uptime;
   evs_.push_back(e);
   urgent_ = true;   // events always go out immediately
 }

@@ -6,10 +6,13 @@
 #include "sentra_protocol.h"
 #include "../util/Log.h"
 
-// Values kept during deep sleep (RTC memory).
-RTC_DATA_ATTR static float rtcParkedFuel = NAN;
-RTC_DATA_ATTR static uint32_t rtcHeartbeats = 0;
-RTC_DATA_ATTR static LinkOutage rtcOutage;   // an outage can span deep sleep
+// Values kept during deep sleep (RTC memory). A wake from deep sleep continues the same session:
+// same boot number, record sequence, uptime and clock — so parked records every minute need no flash writes.
+RTC_DATA_ATTR static uint32_t rtcBoot = 0, rtcSeq = 0, rtcUptimeBase = 0;
+RTC_DATA_ATTR static int64_t rtcTimeOffset = 0;      // epoch - session uptime
+RTC_DATA_ATTR static bool rtcHaveClock = false;
+RTC_DATA_ATTR static ParkState rtcPark;              // parked watch: settings snapshot, references, records
+RTC_DATA_ATTR static LinkOutage rtcOutage;           // an outage can span deep sleep
 
 static const char* resetReasonName();
 
@@ -26,22 +29,37 @@ void SentraApp::begin() {
   delay(200);
   LOGI("APP", "Sentra Box %s (%s)", SENTRA_FW_VERSION, board::HW_NAME);
 
+  esp_sleep_wakeup_cause_t cause = esp_sleep_get_wakeup_cause();
+  bool fromSleep = cause == ESP_SLEEP_WAKEUP_TIMER || cause == ESP_SLEEP_WAKEUP_EXT0 || cause == ESP_SLEEP_WAKEUP_EXT1;
+  if (!fromSleep) { rtcBoot = 0; rtcSeq = 0; rtcUptimeBase = 0; rtcHaveClock = false; rtcPark = ParkState(); }
+
   cfg_.begin();
-  id_.begin();
+  id_.begin(rtcBoot);
+  rtcBoot = id_.bootCount();
+  tel_.setSeq(rtcSeq);
+  tel_.setUptimeBase(rtcUptimeBase);
+  timeOffset_ = rtcTimeOffset;
+  haveClock_ = rtcHaveClock;
   leds_.begin(board::LED_RED, board::LED_BLUE, board::LED_GREEN);
   btnWifi_.begin(board::BTN_WIFI, true);
   btnReset_.begin(board::BTN_RESET, board::BTN_RESET_ACTIVE_LOW);
   ign_.begin(board::IGN_IN);
   pwr_.begin(board::VBAT_ADC, board::VBAT_R1, board::VBAT_R2, board::V5_ADC, board::V5_RATIO, board::BATT_ADC);
+  bool parkedWakeNow = cause == ESP_SLEEP_WAKEUP_TIMER && rtcPark.active;
+  setGpsPower(!parkedWakeNow);   // a parked wake powers the GPS only when a position check is due
   gps_.begin(board::GPS_RX, board::GPS_TX, board::GPS_BAUD);
   modem_.begin(board::MODEM_RX, board::MODEM_TX, board::MODEM_PWRKEY, board::MODEM_BAUD, [this] { pump(); });
   if (!sd_.begin(board::SD_CS)) event(proto::EV_SD_FAIL);
   applyConfig();
   cfgRevSeen_ = cfg_.revision();
 
-  esp_sleep_wakeup_cause_t cause = esp_sleep_get_wakeup_cause();
-  bool fromSleep = cause == ESP_SLEEP_WAKEUP_TIMER || cause == ESP_SLEEP_WAKEUP_EXT0 || cause == ESP_SLEEP_WAKEUP_EXT1;
-  if (cause == ESP_SLEEP_WAKEUP_TIMER && !ign_.on()) heartbeatAndSleep();   // does not return
+  if (parkedWakeNow && !ign_.on()) {
+    if (!parkedWake()) deepSleep(nextSleepS_);   // nothing unusual: back to sleep
+    lastBatchMs_ = millis();   // alarm: stay awake, network already up
+    return;
+  }
+  takeParkRecords();           // ignition on or a button: parked records not yet sent go with the next upload
+  rtcPark.active = false;
 
   // Setup window only on power-on or when the WiFi button woke the unit.
   bool setupWindow = !fromSleep || cause == ESP_SLEEP_WAKEUP_EXT1;
@@ -61,7 +79,7 @@ void SentraApp::loop() {
   if (powerTick_.due(millis())) {
     pwr_.update();
     float v = pwr_.vehicleV();
-    bool low = v > 6.0f && v < 11.6f;
+    bool low = v > 6.0f && v < cfg_.get().park.lowV;
     if (!low) lowVoltSinceMs_ = 0;
     else if (!lowVoltSinceMs_) lowVoltSinceMs_ = millis();
     else if (millis() - lowVoltSinceMs_ > 60000 && millis() - lowVoltSentMs_ > 3600000UL) {
@@ -73,6 +91,7 @@ void SentraApp::loop() {
   if (cfg_.revision() != cfgRevSeen_) { cfgRevSeen_ = cfg_.revision(); applyConfig(); }
   if (wifiWindowPending_) { wifiWindowPending_ = false; net_.openSetupWindow(); leds_.enableFor(3); }
 
+  checkMoveWithoutIgnition();
   updateLeds();
   scheduleRecords();
   maybeRegister();
@@ -161,17 +180,17 @@ void SentraApp::updateLeds() {
 // ===================================================================================== records & uploads
 uint32_t SentraApp::now() {
   uint32_t g = gps_.epoch();
-  if (g) {   // keep the clock running from millis() when GPS time drops (tunnels, garages)
-    timeOffset_ = (int64_t)g - (int64_t)(millis() / 1000);
+  if (g) {   // keep the clock running when GPS time drops (tunnels, garages, deep sleep)
+    timeOffset_ = (int64_t)g - (int64_t)uptimeS();
     haveClock_ = true;
     return g;
   }
-  if (haveClock_) return (uint32_t)(timeOffset_ + millis() / 1000);
+  if (haveClock_) return (uint32_t)(timeOffset_ + uptimeS());
   return 0;
 }
 
 const char* SentraApp::mode() {
-  if (!ign_.on()) return proto::MODE_KEY_OFF;
+  if (!ign_.on()) return proto::MODE_KEY_OFF;   // awake with ignition off (parked records use MODE_PARKED)
   return (gps_.hasFix() && gps_.speedKmh() > 3.0f) ? proto::MODE_DRIVING : proto::MODE_STOPPED;
 }
 
@@ -182,12 +201,13 @@ void SentraApp::event(const char* kind, const String& detail) {
 
 void SentraApp::scheduleRecords() {
   const Config& c = cfg_.get();
-  recordTick_.setPeriod((strcmp(mode(), proto::MODE_DRIVING) == 0 ? c.rate.driveS : c.rate.stopS) * 1000UL);
+  bool fast = strcmp(mode(), proto::MODE_DRIVING) == 0 || millis() < alarmUntilMs_;   // alarm: record like driving
+  recordTick_.setPeriod((fast ? c.rate.driveS : c.rate.stopS) * 1000UL);
   if (!recordTick_.due(millis())) return;
   Record r;
   r.t = now();
   r.q = tel_.nextSeq();
-  r.u = millis() / 1000;
+  r.u = uptimeS();
   r.fix = gps_.hasFix();
   if (r.fix) { r.la = gps_.lat(); r.lo = gps_.lon(); r.sp = gps_.speedKmh(); r.hd = gps_.heading(); r.hp = gps_.hdop(); }
   r.sa = gps_.sats();
@@ -230,7 +250,7 @@ void SentraApp::fillHealth(JsonObject h) {
   p["vb"] = roundf(pwr_.vehicleV() * 100) / 100;
   if (board::HAS_V5_SENSE) p["v5"] = roundf(pwr_.rail5V() * 100) / 100;
   JsonObject y = h["sys"].to<JsonObject>();
-  y["up"] = millis() / 1000; y["hp"] = ESP.getFreeHeap(); y["rr"] = resetReasonName(); y["led"] = leds_.active() ? 1 : 0;
+  y["up"] = uptimeS(); y["hp"] = ESP.getFreeHeap(); y["rr"] = resetReasonName(); y["led"] = leds_.active() ? 1 : 0;
 }
 
 void SentraApp::scheduleUploads() {
@@ -250,11 +270,11 @@ bool SentraApp::deliver(const String& batch) {
   if (!id_.hasToken()) return false;          // waiting for approval is not an outage
   ITransport* t = net_.transport();
   if (!t) { linkFailed(nullptr, 0); return false; }
-  IngestResult r = cloud_.ingest(*t, batch);
+  IngestResult r = cloud_.ingest(*t, batch, uptimeS());
   net_.reportResult(r.delivered);
   if (r.unauthorized) { LOGW("APP", "token rejected -> register again"); id_.clearToken(); return false; }
   if (!r.delivered) { LOGW("APP", "upload failed http %d", r.status); linkFailed(t, r.status); return false; }
-  if (r.serverTime && !gps_.epoch()) { timeOffset_ = (int64_t)r.serverTime - (int64_t)(millis() / 1000); haveClock_ = true; }
+  if (r.serverTime && !gps_.epoch()) { timeOffset_ = (int64_t)r.serverTime - (int64_t)uptimeS(); haveClock_ = true; }
   linkRecovered();
   if (!markedHealthy_) { ota_.markHealthy(); markedHealthy_ = true; }
   if (r.cfgv && r.cfgv != cfg_.get().cfgv) {
@@ -275,14 +295,14 @@ void SentraApp::linkFailed(ITransport* t, int http) {
   s.csq = modem_.csq();
   s.http = http;
   LinkFail why = classifyFailure(s);
-  link_.fail(why, now(), millis() / 1000, id_.bootCount(), s.csq, http);
+  link_.fail(why, now(), uptimeS(), id_.bootCount(), s.csq, http);
   LOGW("LINK", "upload failed: %s", linkFailName(why));
 }
 
 void SentraApp::linkRecovered() {
   char detail[160];
   uint32_t t = 0, u = 0;
-  if (link_.finish(now(), millis() / 1000, id_.bootCount(), 60, detail, sizeof detail, &t, &u)) {
+  if (link_.finish(now(), uptimeS(), id_.bootCount(), 60, detail, sizeof detail, &t, &u)) {
     LOGI("LINK", "back online %s", detail);
     tel_.addEvent(t, proto::EV_OFFLINE, String(detail), u);
   }
@@ -338,58 +358,146 @@ void SentraApp::runCommands(const String& json) {
 void SentraApp::maybeSleep() {
   const Config& c = cfg_.get();
   if (ign_.on() || ign_.sinceChangeMs() < c.rate.sleepAfterS * 1000UL) return;
+  if (millis() < alarmUntilMs_) return;                                        // parked alarm in progress
+  if (lastMovingMs_ && millis() - lastMovingMs_ < c.rate.sleepAfterS * 1000UL) return;   // moving without ignition
   if (leds_.active() || net_.state() == NetState::SetupWindow || net_.state() == NetState::WifiSession) return;
   if (otaUrl_.length() || rebootPending_) return;
-  // Last record before sleeping.
-  Record r;
-  r.t = now(); r.q = tel_.nextSeq(); r.fix = gps_.hasFix();
-  if (r.fix) { r.la = gps_.lat(); r.lo = gps_.lon(); r.hp = gps_.hdop(); }
-  r.sa = gps_.sats(); r.fr = filter_.raw(); r.ff = filter_.filtered(); r.ig = 0; r.vb = pwr_.vehicleV();
-  r.m = proto::MODE_PARKING;
-  tel_.addRecord(r);
-  rtcParkedFuel = filter_.filtered();
-  lastBatchMs_ = 0;
-  scheduleUploads();
-  deepSleep();
+  startParking();
 }
 
-void SentraApp::heartbeatAndSleep() {
-  rtcHeartbeats++;
-  LOGI("APP", "heartbeat #%lu", (unsigned long)rtcHeartbeats);
-  net_.begin(false);
-  uint32_t t0 = millis();
-  while (millis() - t0 < 120000UL && !gps_.hasFix()) { pump(); net_.loop(); delay(5); }
-  for (int i = 0; i < 20; i++) { pump(); delay(500); }   // ~10 s of fuel samples
-  float f = filter_.filtered();
-  if (!isnan(rtcParkedFuel) && !isnan(f) && fabsf(f - rtcParkedFuel) > cfg_.get().fuel.jumpMv)
-    event(proto::EV_FUEL_JUMP, String("{\"d\":") + (int)(f - rtcParkedFuel) + ",\"parked\":1}");
-  rtcParkedFuel = f;
+// ===================================================================================== parked watch
+ParkConfig SentraApp::parkConfig() const {
+  const Config& c = cfg_.get();
+  ParkConfig p;
+  p.sampleS = c.park.sampleS; p.slowS = c.park.slowS; p.uploadS = c.park.uploadS;
+  p.gpsS = c.park.gpsS; p.moveM = c.park.moveM; p.lowV = c.park.lowV;
+  p.jump = c.fuel.src == "obd" ? 30 : c.fuel.jumpMv;                            // OBD: 3 % of tank (per-mille)
+  return p;
+}
+
+/** Ignition off long enough: last awake record, upload, then sleep and wake every park.sample_s. */
+void SentraApp::startParking() {
   Record r;
-  r.t = now(); r.q = tel_.nextSeq(); r.fix = gps_.hasFix();
+  r.t = now(); r.q = tel_.nextSeq(); r.u = uptimeS(); r.fix = gps_.hasFix();
   if (r.fix) { r.la = gps_.lat(); r.lo = gps_.lon(); r.hp = gps_.hdop(); }
-  r.sa = gps_.sats(); r.fr = filter_.raw(); r.ff = f; r.ig = 0; r.vb = pwr_.vehicleV(); r.m = proto::MODE_HEARTBEAT;
+  r.sa = gps_.sats(); r.fr = filter_.raw(); r.ff = filter_.filtered(); r.ig = 0; r.vb = pwr_.vehicleV();
+  r.m = proto::MODE_PARKED;
   tel_.addRecord(r);
+  park::start(rtcPark, now(), filter_.filtered(), gps_.hasFix(), gps_.lat(), gps_.lon());
+  lastBatchMs_ = 0;
+  scheduleUploads();
+  LOGI("PARK", "parked watch: record every %us, upload every %us", cfg_.get().park.sampleS, cfg_.get().park.uploadS);
+  deepSleep(cfg_.get().park.sampleS);
+}
+
+/**
+ * One parked wake (a few seconds): measure fuel and battery, check the position every park.gps_s,
+ * keep the record in RTC memory, upload every park.upload_s or at once on an alarm.
+ * Returns true on an alarm: the box then stays awake, records every rate.drive_s and uploads every minute.
+ */
+bool SentraApp::parkedWake() {
+  const ParkConfig pc = parkConfig();
+  uint32_t t0 = millis();
+  while (millis() - t0 < 3000UL) { pump(); delay(5); }                        // ~6 fuel samples -> median
+  pwr_.update();
+
+  ParkSample x{};
+  bool gpsCheck = park::gpsDue(rtcPark, now(), pc);
+  if (gpsCheck) {
+    setGpsPower(true);
+    t0 = millis();
+    while (millis() - t0 < 45000UL && !gps_.hasFix()) { pump(); delay(5); }   // warm start: usually < 10 s
+    for (int i = 0; i < 4 && gps_.hasFix(); i++) { pump(); delay(250); }      // let speed settle
+  }
+  x.t = now(); x.u = uptimeS();
+  x.fuel = filter_.filtered(); x.fuelRaw = filter_.raw(); x.vb = pwr_.vehicleV();
+  x.gpsChecked = gpsCheck; x.hasFix = gpsCheck && gps_.hasFix();
+  x.lat = gps_.lat(); x.lon = gps_.lon(); x.speed = gps_.speedKmh(); x.hdop = gps_.hdop();
+  ParkDecision d = park::step(rtcPark, x, pc);
+  nextSleepS_ = d.sleepS;
+  LOGI("PARK", "wake: fuel %.0f, %s, alarm %d, upload %d", x.fuel, gpsCheck ? "gps" : "no gps", (int)d.alarm, d.upload);
+  if (d.lowBattery) event(proto::EV_LOW_VOLT, String("{\"v\":") + String(x.vb, 2) + ",\"parked\":1}");
+
+  if (d.alarm == ParkAlarm::Fuel)
+    event(proto::EV_FUEL_JUMP, String("{\"d\":") + (int)d.fuelDelta + ",\"src\":\"" + (fuel_ ? fuel_->name() : "adc") + "\",\"parked\":1}");
+  if (d.alarm == ParkAlarm::Moved) {
+    event(proto::EV_MOVE_NO_IGN, String("{\"m\":") + d.movedM + ",\"sp\":" + (int)x.speed + "}");
+    moveReported_ = true;
+  }
+  if (!d.upload) return false;
+
+  takeParkRecords();
+  park::uploaded(rtcPark, now());
+  net_.begin(false);
   t0 = millis();
   while (millis() - t0 < 90000UL && !net_.transport()) { pump(); net_.loop(); delay(5); }
   if (!id_.hasToken()) maybeRegister();
   lastBatchMs_ = 0;
   scheduleUploads();
   for (int i = 0; i < 10 && sd_.depth() > 0 && net_.transport(); i++) { queueTick_.force(); flushQueue(); }
-  deepSleep();
+
+  if (d.alarm == ParkAlarm::None) return false;
+  // Alarm: stay awake for 10 minutes with GPS on; the normal loop records every rate.drive_s.
+  setGpsPower(true);
+  alarmUntilMs_ = millis() + 600000UL;
+  recordTick_.force();
+  return true;
 }
 
-void SentraApp::deepSleep() {
-  LOGI("APP", "deep sleep (wake: ignition, WiFi button, %lus timer)", (unsigned long)cfg_.get().rate.heartbeatS);
+/** Hand the parked records kept in RTC memory to the normal upload path (sent, or queued on the SD card). */
+void SentraApp::takeParkRecords() {
+  for (uint8_t i = 0; i < rtcPark.n; i++) {
+    const ParkRecord& p = rtcPark.recs[i];
+    Record r;
+    r.t = p.t; r.u = p.u; r.q = tel_.nextSeq(); r.fix = p.hasFix;
+    if (p.hasFix) { r.la = p.la / 1e6; r.lo = p.lo / 1e6; r.sp = p.sp; }
+    r.fr = p.fr; r.ff = p.ff; r.vb = p.vbCv / 100.0f; r.ig = 0; r.m = proto::MODE_PARKED;
+    tel_.addRecord(r);
+  }
+  rtcPark.n = 0;
+}
+
+/** Awake with ignition off and the vehicle moving: towing, theft or an ignition bypass. Reported once. */
+void SentraApp::checkMoveWithoutIgnition() {
+  bool moving = gps_.hasFix() && gps_.speedKmh() > 8.0f;
+  if (moving) lastMovingMs_ = millis();
+  if (ign_.on()) { moveReported_ = false; return; }
+  if (moving && !moveReported_) {
+    moveReported_ = true;
+    alarmUntilMs_ = millis() + 600000UL;
+    event(proto::EV_MOVE_NO_IGN, String("{\"m\":0,\"sp\":") + (int)gps_.speedKmh() + "}");
+  }
+}
+
+void SentraApp::setGpsPower(bool on) {
+  if (board::GPS_PWR < 0) return;      // prototype: GPS always powered
+  gpio_hold_dis((gpio_num_t)board::GPS_PWR);
+  pinMode(board::GPS_PWR, OUTPUT);
+  digitalWrite(board::GPS_PWR, on ? LOW : HIGH);
+}
+
+[[noreturn]] void SentraApp::deepSleep(uint32_t seconds) {
+  LOGI("APP", "deep sleep %lus (wake: timer, ignition, WiFi button)", (unsigned long)seconds);
   net_.shutdown();
   leds_.disable();
   leds_.update();
   Serial.flush();
+  // Carry the session across deep sleep (no flash writes).
+  rtcSeq = tel_.seq();
+  rtcUptimeBase = uptimeS() + seconds;
+  rtcTimeOffset = timeOffset_;
+  rtcHaveClock = haveClock_;
+  if (board::GPS_PWR >= 0) {   // GPS + CAN draw ~55 mA: switch the rail off and hold the pin through sleep
+    setGpsPower(false);
+    gpio_hold_en((gpio_num_t)board::GPS_PWR);
+    gpio_deep_sleep_hold_en();
+  }
   rtc_gpio_pullup_en((gpio_num_t)board::IGN_IN);
   rtc_gpio_pulldown_dis((gpio_num_t)board::IGN_IN);
   rtc_gpio_pullup_en((gpio_num_t)board::BTN_WIFI);
   rtc_gpio_pulldown_dis((gpio_num_t)board::BTN_WIFI);
   esp_sleep_enable_ext0_wakeup((gpio_num_t)board::IGN_IN, 0);                       // ignition ON
   esp_sleep_enable_ext1_wakeup(1ULL << board::BTN_WIFI, ESP_EXT1_WAKEUP_ALL_LOW);   // WiFi button
-  esp_sleep_enable_timer_wakeup((uint64_t)cfg_.get().rate.heartbeatS * 1000000ULL);
+  esp_sleep_enable_timer_wakeup((uint64_t)seconds * 1000000ULL);                    // parked watch
   esp_deep_sleep_start();
 }

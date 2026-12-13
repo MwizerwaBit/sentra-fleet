@@ -21,7 +21,8 @@ class CloudClient {
  public:
   CloudClient(ConfigStore& cfg, DeviceIdentity& id) : cfg_(cfg), id_(id) {}
   RegisterState registerDevice(ITransport& t, const char* fw, const char* hw, uint32_t* retryS);
-  IngestResult ingest(ITransport& t, const String& batchJson);
+  /** uptimeS: session uptime (continues across deep sleep), sent so the cloud can date t = 0 records. */
+  IngestResult ingest(ITransport& t, const String& batchJson, uint32_t uptimeS);
   /** Downloads and applies the config. Returns true if it changed. */
   bool fetchConfig(ITransport& t);
  private:

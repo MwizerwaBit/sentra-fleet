@@ -1,6 +1,6 @@
 import type { Command, DeviceConfig, IngestBatch } from "@sentra/protocol";
 import type { Env } from "../../env";
-import type { IngestOutcome, LiveHub, LiveSummary } from "../../ports";
+import type { IngestOutcome, LiveHub, LiveSummary, RateGate } from "../../ports";
 import type { IngestMeta } from "../../domain/ingest";
 
 /** LiveHub on Cloudflare Durable Objects. */
@@ -29,5 +29,13 @@ export class DurableLiveHub implements LiveHub {
     const h = new Headers(req.headers);
     if (allowed) h.set("X-Allowed-Devices", JSON.stringify(allowed));
     return this.fleet().fetch(new Request(req.url, { headers: h }));
+  }
+}
+
+/** RateGate shared by every Worker instance, kept in the FleetHub Durable Object. */
+export class DurableRateGate implements RateGate {
+  constructor(private env: Env) {}
+  take(name: string, perMinute: number): Promise<boolean> {
+    return this.env.FLEET_HUB.get(this.env.FLEET_HUB.idFromName("fleet")).take(name, perMinute) as Promise<boolean>;
   }
 }

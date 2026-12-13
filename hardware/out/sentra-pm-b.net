@@ -1,0 +1,861 @@
+(export 
+  (version "D")
+  (design
+    (source "build.py")
+    (date "")
+    (tool "SKiDL (3.0.0)")
+    (sheet
+      (number 1)
+      (name "/")
+      (tstamps "/")
+      (title_block
+        (title)
+        (company)
+        (rev)
+        (date)
+        (source "build.py")
+        (comment
+          (number "1")
+          (value ""))
+        (comment
+          (number "2")
+          (value ""))
+        (comment
+          (number "3")
+          (value ""))
+        (comment
+          (number "4")
+          (value ""))
+        (comment
+          (number "5")
+          (value ""))
+        (comment
+          (number "6")
+          (value ""))
+        (comment
+          (number "7")
+          (value ""))
+        (comment
+          (number "8")
+          (value ""))
+        (comment
+          (number "9")
+          (value "")))))
+  (components
+    (comp
+      (ref "C1")
+      (value "2.2uF/100V")
+      (description "Ceramic capacitor 1210 X7R")
+      (footprint "Capacitor_SMD:C_1210_3225Metric")
+      (fields
+        (field
+          (name "Description") "Ceramic capacitor 1210 X7R")
+        (field
+          (name "Footprint") "Capacitor_SMD:C_1210_3225Metric")
+        (field
+          (name "Datasheet"))
+        (field
+          (name "SKiDL Tag") "sentra-pm-b-C1")
+        (field
+          (name "SKiDL Line") "sentra_hw/parts.py:32"))
+      (libsource
+        (lib "NO_LIB")
+        (part "C"))
+      (sheetpath
+        (names "/")
+        (tstamps "/"))
+      (tstamps "a8bf006c-db82-53b5-b24f-29f9f3185bc0"))
+    (comp
+      (ref "C2")
+      (value "2.2uF/100V")
+      (description "Ceramic capacitor 1210 X7R")
+      (footprint "Capacitor_SMD:C_1210_3225Metric")
+      (fields
+        (field
+          (name "Description") "Ceramic capacitor 1210 X7R")
+        (field
+          (name "Footprint") "Capacitor_SMD:C_1210_3225Metric")
+        (field
+          (name "Datasheet"))
+        (field
+          (name "SKiDL Tag") "sentra-pm-b-C2")
+        (field
+          (name "SKiDL Line") "sentra_hw/parts.py:32"))
+      (libsource
+        (lib "NO_LIB")
+        (part "C"))
+      (sheetpath
+        (names "/")
+        (tstamps "/"))
+      (tstamps "23daf32e-0fac-5406-9781-ae34adf52603"))
+    (comp
+      (ref "C3")
+      (value "100nF/100V")
+      (description "Ceramic capacitor 0805 X7R")
+      (footprint "Capacitor_SMD:C_0805_2012Metric")
+      (fields
+        (field
+          (name "Description") "Ceramic capacitor 0805 X7R")
+        (field
+          (name "Footprint") "Capacitor_SMD:C_0805_2012Metric")
+        (field
+          (name "Datasheet"))
+        (field
+          (name "SKiDL Tag") "sentra-pm-b-C3")
+        (field
+          (name "SKiDL Line") "sentra_hw/parts.py:32"))
+      (libsource
+        (lib "NO_LIB")
+        (part "C"))
+      (sheetpath
+        (names "/")
+        (tstamps "/"))
+      (tstamps "334f580e-4263-5e64-ae01-feb1e9fa9f06"))
+    (comp
+      (ref "C4")
+      (value "47uF/63V")
+      (description "Aluminium electrolytic 8x10")
+      (footprint "Capacitor_SMD:CP_Elec_8x10")
+      (fields
+        (field
+          (name "Description") "Aluminium electrolytic 8x10")
+        (field
+          (name "Footprint") "Capacitor_SMD:CP_Elec_8x10")
+        (field
+          (name "Datasheet"))
+        (field
+          (name "SKiDL Tag") "sentra-pm-b-C4")
+        (field
+          (name "SKiDL Line") "sentra_hw/parts.py:32"))
+      (libsource
+        (lib "NO_LIB")
+        (part "CP"))
+      (sheetpath
+        (names "/")
+        (tstamps "/"))
+      (tstamps "2bab59b3-2e21-56e4-ba99-89b50d81b981"))
+    (comp
+      (ref "C5")
+      (value "22nF")
+      (description "Ceramic capacitor 0805 X7R")
+      (footprint "Capacitor_SMD:C_0805_2012Metric")
+      (fields
+        (field
+          (name "Description") "Ceramic capacitor 0805 X7R")
+        (field
+          (name "Footprint") "Capacitor_SMD:C_0805_2012Metric")
+        (field
+          (name "Datasheet"))
+        (field
+          (name "SKiDL Tag") "sentra-pm-b-C5")
+        (field
+          (name "SKiDL Line") "sentra_hw/parts.py:32"))
+      (libsource
+        (lib "NO_LIB")
+        (part "C"))
+      (sheetpath
+        (names "/")
+        (tstamps "/"))
+      (tstamps "bcdfda44-e9c5-5423-888e-303b78972bdb"))
+    (comp
+      (ref "C6")
+      (value "100nF")
+      (description "Ceramic capacitor 0805 X7R")
+      (footprint "Capacitor_SMD:C_0805_2012Metric")
+      (fields
+        (field
+          (name "Description") "Ceramic capacitor 0805 X7R")
+        (field
+          (name "Footprint") "Capacitor_SMD:C_0805_2012Metric")
+        (field
+          (name "Datasheet"))
+        (field
+          (name "SKiDL Tag") "sentra-pm-b-C6")
+        (field
+          (name "SKiDL Line") "sentra_hw/parts.py:32"))
+      (libsource
+        (lib "NO_LIB")
+        (part "C"))
+      (sheetpath
+        (names "/")
+        (tstamps "/"))
+      (tstamps "b63b3d94-01e3-53ca-a9a8-fdea08b45ce5"))
+    (comp
+      (ref "C7")
+      (value "47uF/16V")
+      (description "Ceramic capacitor 1210 X7R")
+      (footprint "Capacitor_SMD:C_1210_3225Metric")
+      (fields
+        (field
+          (name "Description") "Ceramic capacitor 1210 X7R")
+        (field
+          (name "Footprint") "Capacitor_SMD:C_1210_3225Metric")
+        (field
+          (name "Datasheet"))
+        (field
+          (name "SKiDL Tag") "sentra-pm-b-C7")
+        (field
+          (name "SKiDL Line") "sentra_hw/parts.py:32"))
+      (libsource
+        (lib "NO_LIB")
+        (part "C"))
+      (sheetpath
+        (names "/")
+        (tstamps "/"))
+      (tstamps "81481e68-0bd5-58f5-8afd-e37786ec8d1f"))
+    (comp
+      (ref "C8")
+      (value "47uF/16V")
+      (description "Ceramic capacitor 1210 X7R")
+      (footprint "Capacitor_SMD:C_1210_3225Metric")
+      (fields
+        (field
+          (name "Description") "Ceramic capacitor 1210 X7R")
+        (field
+          (name "Footprint") "Capacitor_SMD:C_1210_3225Metric")
+        (field
+          (name "Datasheet"))
+        (field
+          (name "SKiDL Tag") "sentra-pm-b-C8")
+        (field
+          (name "SKiDL Line") "sentra_hw/parts.py:32"))
+      (libsource
+        (lib "NO_LIB")
+        (part "C"))
+      (sheetpath
+        (names "/")
+        (tstamps "/"))
+      (tstamps "71f865f5-1c71-5e6c-965d-5b7e13241bac"))
+    (comp
+      (ref "D1")
+      (value "SS510")
+      (description "Schottky diode SMC")
+      (footprint "Diode_SMD:D_SMC")
+      (fields
+        (field
+          (name "Description") "Schottky diode SMC")
+        (field
+          (name "Footprint") "Diode_SMD:D_SMC")
+        (field
+          (name "Datasheet"))
+        (field
+          (name "SKiDL Tag") "sentra-pm-b-D1")
+        (field
+          (name "SKiDL Line") "sentra_hw/parts.py:32"))
+      (libsource
+        (lib "NO_LIB")
+        (part "D_Schottky"))
+      (sheetpath
+        (names "/")
+        (tstamps "/"))
+      (tstamps "325a5002-7708-501c-8e01-9b69c94c3221"))
+    (comp
+      (ref "D2")
+      (value "SMAJ5.0A")
+      (description "Unidirectional TVS SMA")
+      (footprint "Diode_SMD:D_SMA")
+      (fields
+        (field
+          (name "Description") "Unidirectional TVS SMA")
+        (field
+          (name "Footprint") "Diode_SMD:D_SMA")
+        (field
+          (name "Datasheet"))
+        (field
+          (name "SKiDL Tag") "sentra-pm-b-D2")
+        (field
+          (name "SKiDL Line") "sentra_hw/parts.py:32"))
+      (libsource
+        (lib "NO_LIB")
+        (part "D_TVS"))
+      (sheetpath
+        (names "/")
+        (tstamps "/"))
+      (tstamps "91fa72b3-c25e-5baa-88e5-1229eaaba598"))
+    (comp
+      (ref "D3")
+      (value "green")
+      (description "LED 0805")
+      (footprint "LED_SMD:LED_0805_2012Metric")
+      (fields
+        (field
+          (name "Description") "LED 0805")
+        (field
+          (name "Footprint") "LED_SMD:LED_0805_2012Metric")
+        (field
+          (name "Datasheet"))
+        (field
+          (name "SKiDL Tag") "sentra-pm-b-D3")
+        (field
+          (name "SKiDL Line") "sentra_hw/parts.py:32"))
+      (libsource
+        (lib "NO_LIB")
+        (part "LED"))
+      (sheetpath
+        (names "/")
+        (tstamps "/"))
+      (tstamps "fc5ef5bd-ca75-583e-9f85-dae2bdb4acbc"))
+    (comp
+      (ref "H1")
+      (value "M3")
+      (description "M3 mounting hole")
+      (footprint "MountingHole:MountingHole_3.2mm_M3")
+      (fields
+        (field
+          (name "Description") "M3 mounting hole")
+        (field
+          (name "Footprint") "MountingHole:MountingHole_3.2mm_M3")
+        (field
+          (name "Datasheet"))
+        (field
+          (name "SKiDL Tag") "sentra-pm-b-H1")
+        (field
+          (name "SKiDL Line") "sentra_hw/parts.py:32"))
+      (libsource
+        (lib "NO_LIB")
+        (part "MountingHole"))
+      (sheetpath
+        (names "/")
+        (tstamps "/"))
+      (tstamps "a4b0b3cb-5c5a-5333-abf0-49b9666fd1a2"))
+    (comp
+      (ref "H2")
+      (value "M3")
+      (description "M3 mounting hole")
+      (footprint "MountingHole:MountingHole_3.2mm_M3")
+      (fields
+        (field
+          (name "Description") "M3 mounting hole")
+        (field
+          (name "Footprint") "MountingHole:MountingHole_3.2mm_M3")
+        (field
+          (name "Datasheet"))
+        (field
+          (name "SKiDL Tag") "sentra-pm-b-H2")
+        (field
+          (name "SKiDL Line") "sentra_hw/parts.py:32"))
+      (libsource
+        (lib "NO_LIB")
+        (part "MountingHole"))
+      (sheetpath
+        (names "/")
+        (tstamps "/"))
+      (tstamps "3aed36a9-0b54-5342-b10d-1bd759fe7596"))
+    (comp
+      (ref "J1")
+      (value "TO_MAIN")
+      (description "Male header 2x5 2.54 mm")
+      (footprint "Connector_PinHeader_2.54mm:PinHeader_2x05_P2.54mm_Vertical")
+      (fields
+        (field
+          (name "Description") "Male header 2x5 2.54 mm")
+        (field
+          (name "Footprint") "Connector_PinHeader_2.54mm:PinHeader_2x05_P2.54mm_Vertical")
+        (field
+          (name "Datasheet"))
+        (field
+          (name "SKiDL Tag") "sentra-pm-b-J1")
+        (field
+          (name "SKiDL Line") "sentra_hw/parts.py:32"))
+      (libsource
+        (lib "NO_LIB")
+        (part "Header_2x5"))
+      (sheetpath
+        (names "/")
+        (tstamps "/"))
+      (tstamps "39eb0072-acd2-5b6a-bf07-da6c1336977c"))
+    (comp
+      (ref "L1")
+      (value "8.2uH")
+      (description "Power inductor 8x8")
+      (footprint "Inductor_SMD:L_Bourns-SRN8040_8x8.15mm")
+      (fields
+        (field
+          (name "Description") "Power inductor 8x8")
+        (field
+          (name "Footprint") "Inductor_SMD:L_Bourns-SRN8040_8x8.15mm")
+        (field
+          (name "Datasheet"))
+        (field
+          (name "SKiDL Tag") "sentra-pm-b-L1")
+        (field
+          (name "SKiDL Line") "sentra_hw/parts.py:32"))
+      (libsource
+        (lib "NO_LIB")
+        (part "L"))
+      (sheetpath
+        (names "/")
+        (tstamps "/"))
+      (tstamps "dc5476ef-6b69-5dda-9e16-e97211554728"))
+    (comp
+      (ref "R1")
+      (value "100k")
+      (description "Resistor 0805 1%")
+      (footprint "Resistor_SMD:R_0805_2012Metric")
+      (fields
+        (field
+          (name "Description") "Resistor 0805 1%")
+        (field
+          (name "Footprint") "Resistor_SMD:R_0805_2012Metric")
+        (field
+          (name "Datasheet"))
+        (field
+          (name "SKiDL Tag") "sentra-pm-b-R1")
+        (field
+          (name "SKiDL Line") "sentra_hw/parts.py:32"))
+      (libsource
+        (lib "NO_LIB")
+        (part "R"))
+      (sheetpath
+        (names "/")
+        (tstamps "/"))
+      (tstamps "c7639176-9627-5c70-83a3-e04b2353f54e"))
+    (comp
+      (ref "R2")
+      (value "49.9k")
+      (description "Resistor 0805 1%")
+      (footprint "Resistor_SMD:R_0805_2012Metric")
+      (fields
+        (field
+          (name "Description") "Resistor 0805 1%")
+        (field
+          (name "Footprint") "Resistor_SMD:R_0805_2012Metric")
+        (field
+          (name "Datasheet"))
+        (field
+          (name "SKiDL Tag") "sentra-pm-b-R2")
+        (field
+          (name "SKiDL Line") "sentra_hw/parts.py:32"))
+      (libsource
+        (lib "NO_LIB")
+        (part "R"))
+      (sheetpath
+        (names "/")
+        (tstamps "/"))
+      (tstamps "e1b8a1c7-1f11-5afc-8b27-75b99827ca1f"))
+    (comp
+      (ref "R3")
+      (value "100k")
+      (description "Resistor 0805 1%")
+      (footprint "Resistor_SMD:R_0805_2012Metric")
+      (fields
+        (field
+          (name "Description") "Resistor 0805 1%")
+        (field
+          (name "Footprint") "Resistor_SMD:R_0805_2012Metric")
+        (field
+          (name "Datasheet"))
+        (field
+          (name "SKiDL Tag") "sentra-pm-b-R3")
+        (field
+          (name "SKiDL Line") "sentra_hw/parts.py:32"))
+      (libsource
+        (lib "NO_LIB")
+        (part "R"))
+      (sheetpath
+        (names "/")
+        (tstamps "/"))
+      (tstamps "8722b1df-34e7-54c6-b5f0-990f3285e245"))
+    (comp
+      (ref "R4")
+      (value "16.2k")
+      (description "Resistor 0805 1%")
+      (footprint "Resistor_SMD:R_0805_2012Metric")
+      (fields
+        (field
+          (name "Description") "Resistor 0805 1%")
+        (field
+          (name "Footprint") "Resistor_SMD:R_0805_2012Metric")
+        (field
+          (name "Datasheet"))
+        (field
+          (name "SKiDL Tag") "sentra-pm-b-R4")
+        (field
+          (name "SKiDL Line") "sentra_hw/parts.py:32"))
+      (libsource
+        (lib "NO_LIB")
+        (part "R"))
+      (sheetpath
+        (names "/")
+        (tstamps "/"))
+      (tstamps "b4db60cd-bad0-5abd-8335-5cb759a368b4"))
+    (comp
+      (ref "R5")
+      (value "2.2k")
+      (description "Resistor 0805 1%")
+      (footprint "Resistor_SMD:R_0805_2012Metric")
+      (fields
+        (field
+          (name "Description") "Resistor 0805 1%")
+        (field
+          (name "Footprint") "Resistor_SMD:R_0805_2012Metric")
+        (field
+          (name "Datasheet"))
+        (field
+          (name "SKiDL Tag") "sentra-pm-b-R5")
+        (field
+          (name "SKiDL Line") "sentra_hw/parts.py:32"))
+      (libsource
+        (lib "NO_LIB")
+        (part "R"))
+      (sheetpath
+        (names "/")
+        (tstamps "/"))
+      (tstamps "201fd7b7-11bf-551e-bc3f-3afcd220d86a"))
+    (comp
+      (ref "TP1")
+      (value "TP_VIN")
+      (description "Test pad")
+      (footprint "TestPoint:TestPoint_Pad_D1.5mm")
+      (fields
+        (field
+          (name "Description") "Test pad")
+        (field
+          (name "Footprint") "TestPoint:TestPoint_Pad_D1.5mm")
+        (field
+          (name "Datasheet"))
+        (field
+          (name "SKiDL Tag") "sentra-pm-b-TP1")
+        (field
+          (name "SKiDL Line") "sentra_hw/parts.py:32"))
+      (libsource
+        (lib "NO_LIB")
+        (part "TestPoint"))
+      (sheetpath
+        (names "/")
+        (tstamps "/"))
+      (tstamps "f9584832-12e9-5f24-82b7-fc2ca03da561"))
+    (comp
+      (ref "TP2")
+      (value "TP_5V")
+      (description "Test pad")
+      (footprint "TestPoint:TestPoint_Pad_D1.5mm")
+      (fields
+        (field
+          (name "Description") "Test pad")
+        (field
+          (name "Footprint") "TestPoint:TestPoint_Pad_D1.5mm")
+        (field
+          (name "Datasheet"))
+        (field
+          (name "SKiDL Tag") "sentra-pm-b-TP2")
+        (field
+          (name "SKiDL Line") "sentra_hw/parts.py:32"))
+      (libsource
+        (lib "NO_LIB")
+        (part "TestPoint"))
+      (sheetpath
+        (names "/")
+        (tstamps "/"))
+      (tstamps "d638230a-0999-5e3e-8ea7-8dd5088afbac"))
+    (comp
+      (ref "TP3")
+      (value "TP_GND")
+      (description "Test pad")
+      (footprint "TestPoint:TestPoint_Pad_D1.5mm")
+      (fields
+        (field
+          (name "Description") "Test pad")
+        (field
+          (name "Footprint") "TestPoint:TestPoint_Pad_D1.5mm")
+        (field
+          (name "Datasheet"))
+        (field
+          (name "SKiDL Tag") "sentra-pm-b-TP3")
+        (field
+          (name "SKiDL Line") "sentra_hw/parts.py:32"))
+      (libsource
+        (lib "NO_LIB")
+        (part "TestPoint"))
+      (sheetpath
+        (names "/")
+        (tstamps "/"))
+      (tstamps "4230459c-240f-5412-954e-b0666877dc6e"))
+    (comp
+      (ref "U1")
+      (value "LMR16030SDDA")
+      (description "60 V 3 A buck regulator")
+      (footprint "Package_SO:TI_SO-PowerPAD-8_ThermalVias")
+      (fields
+        (field
+          (name "Description") "60 V 3 A buck regulator")
+        (field
+          (name "Footprint") "Package_SO:TI_SO-PowerPAD-8_ThermalVias")
+        (field
+          (name "Datasheet"))
+        (field
+          (name "SKiDL Tag") "sentra-pm-b-U1")
+        (field
+          (name "SKiDL Line") "sentra_hw/parts.py:32"))
+      (libsource
+        (lib "NO_LIB")
+        (part "LMR16030SDDA"))
+      (sheetpath
+        (names "/")
+        (tstamps "/"))
+      (tstamps "abf0f8b4-10c2-5021-b2e9-54fcbdcdcf38")))
+  (nets
+    (net
+      (code 1)
+      (name "FB")
+      (class "Default")
+      (node
+        (ref "R3")
+        (pin "2")
+        (pintype "PASSIVE"))
+      (node
+        (ref "R4")
+        (pin "1")
+        (pintype "PASSIVE"))
+      (node
+        (ref "U1")
+        (pin "5")
+        (pintype "PASSIVE")))
+    (net
+      (code 2)
+      (name "GND")
+      (class "Default")
+      (node
+        (ref "C1")
+        (pin "2")
+        (pintype "PASSIVE"))
+      (node
+        (ref "C2")
+        (pin "2")
+        (pintype "PASSIVE"))
+      (node
+        (ref "C3")
+        (pin "2")
+        (pintype "PASSIVE"))
+      (node
+        (ref "C4")
+        (pin "2")
+        (pintype "PASSIVE"))
+      (node
+        (ref "C5")
+        (pin "2")
+        (pintype "PASSIVE"))
+      (node
+        (ref "C7")
+        (pin "2")
+        (pintype "PASSIVE"))
+      (node
+        (ref "C8")
+        (pin "2")
+        (pintype "PASSIVE"))
+      (node
+        (ref "D1")
+        (pin "2")
+        (pintype "PASSIVE"))
+      (node
+        (ref "D2")
+        (pin "2")
+        (pintype "PASSIVE"))
+      (node
+        (ref "D3")
+        (pin "1")
+        (pintype "PASSIVE"))
+      (node
+        (ref "J1")
+        (pin "3")
+        (pintype "PASSIVE"))
+      (node
+        (ref "J1")
+        (pin "4")
+        (pintype "PASSIVE"))
+      (node
+        (ref "J1")
+        (pin "7")
+        (pintype "PASSIVE"))
+      (node
+        (ref "J1")
+        (pin "8")
+        (pintype "PASSIVE"))
+      (node
+        (ref "R2")
+        (pin "2")
+        (pintype "PASSIVE"))
+      (node
+        (ref "R4")
+        (pin "2")
+        (pintype "PASSIVE"))
+      (node
+        (ref "TP3")
+        (pin "1")
+        (pintype "PASSIVE"))
+      (node
+        (ref "U1")
+        (pin "7")
+        (pintype "PASSIVE"))
+      (node
+        (ref "U1")
+        (pin "9")
+        (pintype "PASSIVE")))
+    (net
+      (code 3)
+      (name "N$1")
+      (class "Default")
+      (node
+        (ref "R1")
+        (pin "1")
+        (pintype "PASSIVE"))
+      (node
+        (ref "U1")
+        (pin "3")
+        (pintype "PASSIVE")))
+    (net
+      (code 4)
+      (name "N$2")
+      (class "Default")
+      (node
+        (ref "R2")
+        (pin "1")
+        (pintype "PASSIVE"))
+      (node
+        (ref "U1")
+        (pin "4")
+        (pintype "PASSIVE")))
+    (net
+      (code 5)
+      (name "N$3")
+      (class "Default")
+      (node
+        (ref "C5")
+        (pin "1")
+        (pintype "PASSIVE"))
+      (node
+        (ref "U1")
+        (pin "6")
+        (pintype "PASSIVE")))
+    (net
+      (code 6)
+      (name "N$4")
+      (class "Default")
+      (node
+        (ref "C6")
+        (pin "1")
+        (pintype "PASSIVE"))
+      (node
+        (ref "U1")
+        (pin "1")
+        (pintype "PASSIVE")))
+    (net
+      (code 7)
+      (name "SW")
+      (class "Default")
+      (node
+        (ref "C6")
+        (pin "2")
+        (pintype "PASSIVE"))
+      (node
+        (ref "D1")
+        (pin "1")
+        (pintype "PASSIVE"))
+      (node
+        (ref "L1")
+        (pin "1")
+        (pintype "PASSIVE"))
+      (node
+        (ref "U1")
+        (pin "8")
+        (pintype "PASSIVE")))
+    (net
+      (code 8)
+      (name "V5_MAIN")
+      (class "Default")
+      (node
+        (ref "C7")
+        (pin "1")
+        (pintype "PASSIVE"))
+      (node
+        (ref "C8")
+        (pin "1")
+        (pintype "PASSIVE"))
+      (node
+        (ref "D2")
+        (pin "1")
+        (pintype "PASSIVE"))
+      (node
+        (ref "J1")
+        (pin "5")
+        (pintype "PASSIVE"))
+      (node
+        (ref "J1")
+        (pin "6")
+        (pintype "PASSIVE"))
+      (node
+        (ref "L1")
+        (pin "2")
+        (pintype "PASSIVE"))
+      (node
+        (ref "R3")
+        (pin "1")
+        (pintype "PASSIVE"))
+      (node
+        (ref "R5")
+        (pin "1")
+        (pintype "PASSIVE"))
+      (node
+        (ref "TP2")
+        (pin "1")
+        (pintype "PASSIVE")))
+    (net
+      (code 9)
+      (name "V5_MAIN_LED")
+      (class "Default")
+      (node
+        (ref "D3")
+        (pin "2")
+        (pintype "PASSIVE"))
+      (node
+        (ref "R5")
+        (pin "2")
+        (pintype "PASSIVE")))
+    (net
+      (code 10)
+      (name "VIN_PROT")
+      (class "Default")
+      (node
+        (ref "C1")
+        (pin "1")
+        (pintype "PASSIVE"))
+      (node
+        (ref "C2")
+        (pin "1")
+        (pintype "PASSIVE"))
+      (node
+        (ref "C3")
+        (pin "1")
+        (pintype "PASSIVE"))
+      (node
+        (ref "C4")
+        (pin "1")
+        (pintype "PASSIVE"))
+      (node
+        (ref "J1")
+        (pin "1")
+        (pintype "PASSIVE"))
+      (node
+        (ref "J1")
+        (pin "10")
+        (pintype "PASSIVE"))
+      (node
+        (ref "J1")
+        (pin "2")
+        (pintype "PASSIVE"))
+      (node
+        (ref "J1")
+        (pin "9")
+        (pintype "PASSIVE"))
+      (node
+        (ref "R1")
+        (pin "2")
+        (pintype "PASSIVE"))
+      (node
+        (ref "TP1")
+        (pin "1")
+        (pintype "PASSIVE"))
+      (node
+        (ref "U1")
+        (pin "2")
+        (pintype "PASSIVE")))))

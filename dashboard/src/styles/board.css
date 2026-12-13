@@ -1,0 +1,35 @@
+/* Widget board: grid, widget frame, edit bar, catalogue. components/Board.tsx */
+.react-grid-layout { margin: -6px; }
+.react-grid-item.react-grid-placeholder { background: var(--accent); opacity: 0.15; border-radius: var(--radius); }
+.react-grid-item > .react-resizable-handle::after { border-color: var(--muted); }
+
+.widget {
+  display: flex; flex-direction: column; overflow: hidden;
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--radius); box-shadow: var(--shadow);
+  backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+}
+.widget-head { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 6px 8px 6px 14px; }
+.widget-head .w-icon { color: var(--accent); flex: none; }
+.widget-title { flex: 1; min-width: 0; display: flex; align-items: baseline; gap: 8px; white-space: nowrap; overflow: hidden; }
+.widget-title h2 { font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
+.widget-title em { font-style: normal; font-size: 12.5px; color: var(--text); font-weight: 600; overflow: hidden; text-overflow: ellipsis; }
+.widget.editing .widget-head { cursor: move; background: var(--accent-soft); }
+.widget-body { flex: 1; min-height: 0; overflow: auto; padding: 4px 14px 14px; container-type: inline-size; }
+.widget.collapsed .widget-body { display: none; }
+
+.editbar {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 10px;
+  margin-bottom: 12px; padding: 10px 14px; border-radius: var(--radius-sm);
+  background: var(--accent-soft); border: 1px dashed var(--accent); font-size: 13px;
+}
+.catalog { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; margin-bottom: 14px; }
+.catalog button {
+  display: flex; gap: 12px; align-items: flex-start; text-align: left;
+  padding: 12px; border-radius: var(--radius-sm); cursor: pointer;
+  background: var(--surface); border: 1px solid var(--border); color: var(--text);
+}
+.catalog button:hover { border-color: var(--accent); box-shadow: var(--glow); }
+.catalog button svg { color: var(--accent); flex: none; margin-top: 2px; }
+.catalog b { display: block; font-size: 13.5px; }
+.catalog span { font-size: 12.5px; color: var(--muted); }

@@ -4,6 +4,13 @@ import { can, canSeeDevice } from "../src/domain/rbac";
 import { hashPassword, verifyPassword, sha256 } from "../src/domain/crypto";
 import { batchKey, batchToRows, clockOffset, deviceFromToken, summarize } from "../src/domain/ingest";
 import { buildOutages, silentNowReason } from "../src/domain/outages";
+import { buildTrack, lateAfterS } from "../src/domain/track";
+import { DEFAULT_CONFIG } from "@sentra/protocol";
+import { normalizePlate } from "../src/domain/plate";
+import { PlaceService, placeKey, shortAddress } from "../src/domain/places";
+import { MemoryStore } from "../src/adapters/memory/MemoryStore";
+import { MemoryRateGate } from "../src/adapters/memory/MemoryRateGate";
+import { TableGeocoder, KIGALI_PLACES } from "../src/adapters/memory/TableGeocoder";
 
 const cal = { unit: "mv" as const, tank: 87, points: [[2900, 0], [1500, 43], [300, 87]] as [number, number][] };
 
@@ -120,15 +127,82 @@ describe("outages", () => {
     expect(buildOutages([{ from: d(0), to: d(30), prevIgn: 1, nextIgn: 1 }], [])[0].cause).toBe("box_hang");
     expect(buildOutages([{ from: d(0), to: d(30), prevIgn: 1, nextIgn: 1 }], [{ ts: d(30), kind: "boot", data: { rr: "panic" } }])[0].cause).toBe("crash_restart");
   });
-  it("parked gaps: normal sleep vs missed heartbeat", () => {
-    const sleep = buildOutages([{ from: d(0), to: d(55), prevIgn: 0, nextIgn: 0 }], [], { heartbeatS: 3600 });
-    expect(sleep[0]).toMatchObject({ cause: "parked_sleep", normal: true });
-    const long = buildOutages([{ from: new Date(0 + 1e12), to: new Date(1e12 + 5 * 3600e3), prevIgn: 0, nextIgn: 0 }], [], { heartbeatS: 3600 });
-    expect(long[0].cause).toBe("parked_no_heartbeat");
+  it("any parked gap is a problem (the box records every minute when parked)", () => {
+    const o = buildOutages([{ from: d(0), to: d(12), prevIgn: 0, nextIgn: 0 }], []);
+    expect(o[0]).toMatchObject({ cause: "parked_no_records", dataKept: false });
+    expect(buildOutages([{ from: d(0), to: d(4), prevIgn: 0, nextIgn: 0 }], [])).toHaveLength(0);
   });
   it("explains a vehicle that is silent now", () => {
     expect(silentNowReason({ at: Date.now() - 10_000, ig: 1 })).toBeNull();
-    expect(silentNowReason({ at: Date.now() - 600_000, ig: 0 })).toMatch(/sleeping/);
+    expect(silentNowReason({ at: Date.now() - 600_000, ig: 0 })).toMatch(/every minute/);
+    expect(silentNowReason({ at: Date.now() - 3 * 3600_000, ig: 0 })).toMatch(/no upload/);
     expect(silentNowReason({ at: Date.now() - 600_000, ig: 1, h: { cell: { sim: 1, csq: 4 } } })).toMatch(/weak signal/);
+  });
+});
+
+describe("plates", () => {
+  it("normalises Rwanda plates", () => {
+    expect(normalizePlate("rad123a")).toBe("RAD 123 A");
+    expect(normalizePlate(" RAD  123 a ")).toBe("RAD 123 A");
+    expect(normalizePlate("rad-123-a")).toBe("RAD 123 A");
+  });
+  it("keeps other formats", () => {
+    expect(normalizePlate("gr 001 b")).toBe("GR 001 B");
+    expect(normalizePlate("kbx 456y")).toBe("KBX 456 Y");   // same letter/digit pattern as Rwanda
+    expect(normalizePlate("t 123 abc")).toBe("T 123 ABC");
+  });
+});
+
+describe("place names", () => {
+  it("formats a Nominatim address as road, area, town", () => {
+    expect(shortAddress({ road: "KN 5 Road", suburb: "Kimihurura", city: "Kigali" })).toBe("KN 5 Road, Kimihurura, Kigali");
+    expect(shortAddress({ village: "Nyanza", county: "Nyanza" })).toBe("Nyanza");
+    expect(shortAddress({})).toBeNull();
+  });
+  it("groups positions ~110 m apart into one cell", () => {
+    expect(placeKey({ lat: -1.94412, lon: 30.06191 })).toBe(placeKey({ lat: -1.94405, lon: 30.06199 }));
+    expect(placeKey({ lat: -1.9441, lon: 30.0619 })).not.toBe(placeKey({ lat: -1.9461, lon: 30.0619 }));
+  });
+  it("caches names and respects the rate limit", async () => {
+    let now = 0;
+    const store = new MemoryStore(), geo = new TableGeocoder(KIGALI_PLACES), gate = new MemoryRateGate(() => now);
+    const svc = new PlaceService(store, geo, gate, { maxLookupsPerCall: 2, perMinute: 4 });
+    const a = { lat: -1.9441, lon: 30.0619 }, b = { lat: -1.9706, lon: 30.1044 }, c = { lat: -1.9355, lon: 30.0928 };
+    // one call: 1 lookup allowed (1 per second), others null for now
+    expect(await svc.names([a, b, null])).toEqual(["KN 4 Ave, Nyarugenge, Kigali", null, null]);
+    now += 1500;
+    expect(await svc.names([a, b, c])).toEqual(["KN 4 Ave, Nyarugenge, Kigali", "KK 15 Rd, Kicukiro, Kigali", null]);
+    expect(geo.calls).toBe(2);                   // a was served from the cache
+    now += 1500; await svc.names([c]); now += 1500;
+    const d = { lat: -1.9578, lon: 30.1127 }, e = { lat: -1.98, lon: 30.045 };
+    await svc.names([d]); now += 1500;
+    expect(await svc.names([e])).toEqual([null]); // 5th new lookup within a minute: refused
+    now += 61_000;
+    expect(await svc.names([e])).toEqual(["KN 3 Rd, Nyamirambo, Kigali"]);
+  });
+  it("works without a geocoder (cached names only)", async () => {
+    const svc = new PlaceService(new MemoryStore(), null, null);
+    expect(await svc.names([{ lat: -1.9, lon: 30 }])).toEqual([null]);
+  });
+});
+
+describe("track", () => {
+  const at = (s: number) => new Date(Date.UTC(2026, 11, 12, 8, 0, s));
+  const row = (s: number, extra: object = {}) => ({ ts: at(s), lat: -1.95, lon: 30.06, speed: 40, fuel_filt: 1500, ign: 1, delay_s: 5, ...extra });
+  it("parked records are late only after the parked upload period", () => {
+    expect(lateAfterS(DEFAULT_CONFIG, 1)).toBe(360);   // batch 60 + 300
+    expect(lateAfterS(DEFAULT_CONFIG, 0)).toBe(900);   // upload 600 + 300
+  });
+  it("marks gaps, late points, skips positions without a fix", () => {
+    const t = buildTrack([row(0), row(15, { lat: null, lon: null }), row(30, { delay_s: 1200 }), row(900)], DEFAULT_CONFIG, (r) => (r == null ? null : r / 30));
+    expect(t).toHaveLength(3);
+    expect(t[1]).toMatchObject({ late: true, gap: false, litres: 50 });
+    expect(t[2].gap).toBe(true);
+  });
+  it("thins long tracks but keeps ignition changes", () => {
+    const rows = Array.from({ length: 10000 }, (_, i) => row(i * 10, { ign: i === 5001 ? 0 : 1 }));
+    const t = buildTrack(rows, DEFAULT_CONFIG, () => null, { maxPoints: 1000 });
+    expect(t.length).toBeLessThanOrEqual(1010);
+    expect(t.some((p) => p.ign === 0)).toBe(true);
   });
 });

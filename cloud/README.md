@@ -32,6 +32,11 @@ test/                    vitest: domain + full API flow
 ## Why the database stays inside the free plan
 Each box's records wait in its Durable Object (SQLite) and are written to Postgres **once every `FLUSH_SECONDS` (900 s = 15 min)** in one insert, or sooner when 400 rows pile up. The live map never reads Postgres — it reads `FleetHub`. So Neon's compute wakes ~4 times an hour, not on every upload.
 
+## Place names
+Positions are turned into names ("KN 5 Rd, Kimihurura, Kigali") by a Nominatim-compatible geocoder, cached forever per ~110 m in the `places` table.
+Default: public OpenStreetMap Nominatim, limited to `GEOCODER_PER_MIN` (4) new lookups per minute across the whole system (FleetHub rate gate) — fine for the test phase and small fleets.
+Their policy discourages regular use by apps, so for a growing fleet set `GEOCODER_URL` to your own Nominatim with the Rwanda extract (small, runs on the VPS) or a provider. `off` = cached names only.
+
 ## Security
 - Box tokens: `<deviceId>.<32 random bytes>`; only the SHA-256 is stored. New token on every approved register; old one stops working. Admin can revoke.
 - New boxes need a provision key **and** admin approval.

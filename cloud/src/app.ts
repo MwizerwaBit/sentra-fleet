@@ -9,12 +9,15 @@ import { z } from "zod";
 import {
   Command, DeviceConfig, IngestBatch, RegisterRequest, PROTOCOL_VERSION,
 } from "@sentra/protocol";
-import type { LiveHub, LiveSummary, Store, UserRow } from "./ports";
+import type { Geocoder, LiveHub, LiveSummary, RateGate, Store, UserRow } from "./ports";
 import { randomToken, sha256, hashPassword, verifyPassword } from "./domain/crypto";
 import { deviceFromToken } from "./domain/ingest";
 import { canSeeDevice } from "./domain/rbac";
 import { rawToLitres } from "./domain/fuel";
+import { buildTrack, lateAfterS } from "./domain/track";
 import { buildOutages, silentNowReason } from "./domain/outages";
+import { normalizePlate } from "./domain/plate";
+import { PlaceService } from "./domain/places";
 import { issueToken, requirePermission, requireUser, type SessionUser } from "./auth/session";
 
 export interface Deps {
@@ -26,6 +29,10 @@ export interface Deps {
   corsOrigin: string;
   /** Optional: WebSocket live feed (Cloudflare: FleetHub). */
   connectLive?: (req: Request, allowed: string[] | null) => Promise<Response>;
+  /** Optional: place names for positions. Without a geocoder only cached names are shown. */
+  geocoder?: Geocoder | null;
+  gate?: RateGate | null;
+  geocodePerMinute?: number;
   /** Optional: release per-request resources (Workers: close the DB connection). */
   close?: () => Promise<void>;
 }
@@ -33,6 +40,10 @@ export interface Deps {
 type Env = { Variables: { deps: Deps; user: SessionUser } };
 
 const deps = (c: Context<Env>) => c.get("deps");
+const places = (c: Context<Env>) => {
+  const d = deps(c);
+  return new PlaceService(d.store, d.geocoder ?? null, d.gate ?? null, { maxLookupsPerCall: 2, perMinute: d.geocodePerMinute ?? 4 });
+};
 const user = (c: Context<Env>) => c.get("user");
 const json = async <S extends z.ZodTypeAny>(c: Context<Env>, schema: S): Promise<z.output<S>> => {
   const body = await c.req.json().catch(() => null);
@@ -72,15 +83,15 @@ export function createApp(resolve: (c: Context<Env>) => Deps | Promise<Deps>) {
     if (!deps(c).provisionKeys.includes(key)) return c.json({ error: "bad provision key" }, 403);
     const req = await json(c, RegisterRequest);
     const d = await deps(c).store.upsertPending(req.dev, req.fw, req.hw);
-    if (d.status === "rejected") return c.json({ status: "rejected" }, 403);
-    if (d.status === "pending") return c.json({ status: "pending", retry_s: 300 }, 202);
+    if (d.status === "rejected") return c.json({ state: "rejected" }, 403);
+    if (d.status === "pending") return c.json({ state: "pending", retry: 300 }, 202);
     // Approved: issue a fresh token (old one stops working). Only the hash is stored.
     const token = `${d.id}.${randomToken()}`;
     const hash = await sha256(token);
     await deps(c).store.setTokenHash(d.id, hash);
     await deps(c).hub.provision(d.id, { tokenHash: hash, config: d.config });
     await deps(c).store.write({ userId: null, action: "device.token_issued", target: d.id });
-    return c.json({ status: "approved", token, cfg: d.config });
+    return c.json({ state: "approved", token, cfg: d.config });
   });
 
   const deviceAuth = async (c: Context<Env>) => {
@@ -139,17 +150,22 @@ export function createApp(resolve: (c: Context<Env>) => Deps | Promise<Deps>) {
   };
 
   authed.get("/me", (c) => c.json(user(c)));
+  authed.get("/meta", (c) => c.json({ placeAttribution: places(c).attribution }));
 
   // ---- fleet
   authed.get("/devices", requirePermission("fleet.view"), async (c) => {
     const [rows, live] = await Promise.all([deps(c).store.listDevices(), deps(c).hub.fleetSnapshot()]);
     const liveBy = new Map(live.map((s) => [s.dev, s]));
-    const out = rows.filter((d) => canSeeDevice(user(c), d.id)).map((d) => {
-      const s = liveBy.get(d.id) ?? d.lastState;
+    const visible = rows.filter((d) => canSeeDevice(user(c), d.id));
+    const states = visible.map((d) => liveBy.get(d.id) ?? d.lastState);
+    const names = await places(c).names(states.map((s) => (s?.la != null && s.lo != null ? { lat: s.la, lon: s.lo } : null)));
+    const out = visible.map((d, i) => {
+      const s = states[i];
       return {
-        id: d.id, name: d.name || d.id, status: d.status, fw: d.fw, hw: d.hw, lastSeen: s ? new Date(s.at).toISOString() : d.lastSeen,
+        place: names[i],
+        id: d.id, name: d.name, plate: d.plate, status: d.status, fw: d.fw, hw: d.hw, lastSeen: s ? new Date(s.at).toISOString() : d.lastSeen,
         live: s ? withLitres(s, d.calibration) : null, calibration: d.calibration, cfgv: d.config.cfgv,
-        silentReason: d.status === "approved" ? silentNowReason(s ?? null, d.config.rate.heartbeat_s) : null,
+        silentReason: d.status === "approved" ? silentNowReason(s ?? null, d.config.park?.upload_s ?? 600) : null,
       };
     });
     return c.json(out);
@@ -180,22 +196,46 @@ export function createApp(resolve: (c: Context<Env>) => Deps | Promise<Deps>) {
     if (span <= 0 || span > 92 * 86400) throw new HTTPException(400, { message: "range must be 1 s – 92 days" });
     const step = q.step ?? (span <= 6 * 3600 ? 0 : Math.ceil(span / 2000));
     const rows = await deps(c).store.history(d.id, q.from, q.to, step);
-    return c.json({ step, rows: rows.map((r: any) => ({ ...r, litres: rawToLitres(r.fuel_filt ?? r.fuel_raw, d.calibration) })) });
+    return c.json({ step, rows: rows.map((r: any) => ({
+      ...r, litres: rawToLitres(r.fuel_filt ?? r.fuel_raw, d.calibration), late: (r.delay_s ?? 0) > lateAfterS(d.config, r.ign),
+    })) });
+  });
+
+  /** Route trail for the map: every position with what was measured there (thinned to ≤ 4000 points). */
+  authed.get("/devices/:id/track", requirePermission("fleet.view"), async (c) => {
+    const d = await mustGet(c, c.req.param("id"));
+    const q = z.object({ from: z.coerce.date(), to: z.coerce.date().default(() => new Date()) }).parse(c.req.query());
+    const span = (q.to.getTime() - q.from.getTime()) / 1000;
+    if (span <= 0 || span > 31 * 86400) throw new HTTPException(400, { message: "range must be 1 s – 31 days" });
+    const rows = await deps(c).store.history(d.id, q.from, q.to, span <= 2 * 86400 ? 0 : Math.ceil(span / 4000));
+    return c.json(buildTrack(rows as any, d.config, (raw) => rawToLitres(raw, d.calibration)));
+  });
+
+  /** Place name for one position (map popups). Cached per ~110 m, so repeated clicks cost nothing. */
+  authed.get("/place", requirePermission("fleet.view"), async (c) => {
+    const q = z.object({ lat: z.coerce.number().min(-90).max(90), lon: z.coerce.number().min(-180).max(180) }).parse(c.req.query());
+    const [name] = await places(c).names([{ lat: q.lat, lon: q.lon }]);
+    return c.json({ place: name ?? null });
   });
 
   authed.get("/devices/:id/events", requirePermission("fleet.view"), async (c) => {
     const d = await mustGet(c, c.req.param("id"));
     const q = z.object({ from: z.coerce.date(), to: z.coerce.date().default(() => new Date()) }).parse(c.req.query());
-    return c.json(await deps(c).store.events(d.id, q.from, q.to));
+    const events = await deps(c).store.events(d.id, q.from, q.to);
+    const at = await deps(c).store.positionsAt(d.id, events.map((e) => new Date(e.ts)));
+    const names = await places(c).names(at);
+    return c.json(events.map((e, i) => ({ ...e, place: names[i] })));
   });
 
   /** Offline periods and their probable reason (box-reported + detected from gaps). */
   authed.get("/devices/:id/outages", requirePermission("fleet.view"), async (c) => {
     const d = await mustGet(c, c.req.param("id"));
-    const q = z.object({ from: z.coerce.date(), to: z.coerce.date().default(() => new Date()), normal: z.string().optional().transform((v) => v === "1" || v === "true") }).parse(c.req.query());
+    const q = z.object({ from: z.coerce.date(), to: z.coerce.date().default(() => new Date()) }).parse(c.req.query());
     const { gaps, events } = await deps(c).store.outageData(d.id, q.from, q.to, 300);
-    const all = buildOutages(gaps, events, { gapS: 300, heartbeatS: d.config.rate.heartbeat_s });
-    return c.json(q.normal ? all : all.filter((o) => !o.normal));
+    const list = buildOutages(gaps, events, { gapS: 300 });
+    const at = await deps(c).store.positionsAt(d.id, list.map((o) => new Date(o.from)));
+    const names = await places(c).names(at);
+    return c.json(list.map((o, i) => ({ ...o, place: names[i] })));
   });
 
   // ---- admin: approval
@@ -222,11 +262,19 @@ export function createApp(resolve: (c: Context<Env>) => Deps | Promise<Deps>) {
     return c.json({ ok: true });
   });
 
-  authed.patch("/devices/:id/name", requirePermission("device.rename"), async (c) => {
+  /** Name (model/description) and plate number. The plate is the vehicle's tag on the map. */
+  authed.patch("/devices/:id", requirePermission("device.rename"), async (c) => {
     const d = await mustGet(c, c.req.param("id"));
-    const { name } = await json(c, z.object({ name: z.string().trim().min(1).max(60) }));
-    await deps(c).store.setName(d.id, name);
-    await deps(c).store.write({ userId: user(c).id, action: "device.rename", target: d.id, data: { from: d.name, to: name } });
+    const b = await json(c, z.object({
+      name: z.string().trim().max(60).optional(),
+      plate: z.string().max(16).transform(normalizePlate).optional(),
+    }));
+    if (b.plate) {
+      const taken = (await deps(c).store.listDevices()).find((x) => x.id !== d.id && x.plate === b.plate);
+      if (taken) throw new HTTPException(409, { message: `plate ${b.plate} is already used by ${taken.id}` });
+    }
+    await deps(c).store.setLabels(d.id, b);
+    await deps(c).store.write({ userId: user(c).id, action: "device.label", target: d.id, data: { from: { name: d.name, plate: d.plate }, to: b } });
     return c.json({ ok: true });
   });
 

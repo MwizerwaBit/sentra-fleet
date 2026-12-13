@@ -20,7 +20,8 @@ export interface Calibration {
 
 export interface DeviceRow {
   id: string;
-  name: string;
+  name: string;            // model / description, e.g. "Prado TX-L"
+  plate: string;           // plate number, e.g. "RAD 123 A" ("" = not set)
   status: DeviceStatus;
   fw: string;
   hw: string;
@@ -46,7 +47,7 @@ export interface LiveSummary {
 export interface TelemetryRow {
   dev: string; ts: Date; receivedAt: Date; boot: number; seq: number;
   tq: 0 | 1 | 2;           // time quality: measured · rebuilt from uptime · arrival time
-  delayS: number;          // how late it arrived (s); > 120 = was stored on SD during an outage
+  delayS: number;          // how late it arrived (s); see domain/track.ts lateAfterS
   lat?: number; lon?: number; speed?: number; heading?: number; sats?: number; hdop?: number;
   fuelRaw?: number; fuelFilt?: number; ign: number; vbat?: number; mode: string; net: string;
 }
@@ -69,7 +70,7 @@ export interface DeviceRegistry {
   setTokenHash(dev: string, hash: string | null): Promise<void>;
   setConfig(dev: string, config: DeviceConfig): Promise<void>;
   setCalibration(dev: string, cal: Calibration): Promise<void>;
-  setName(dev: string, name: string): Promise<void>;
+  setLabels(dev: string, labels: { name?: string; plate?: string }): Promise<void>;
 }
 
 export interface TelemetryStore {
@@ -78,6 +79,8 @@ export interface TelemetryStore {
   saveLastState(dev: string, s: LiveSummary): Promise<void>;
   history(dev: string, from: Date, to: Date, stepSec: number): Promise<Record<string, unknown>[]>;
   events(dev: string, from: Date, to: Date): Promise<EventRow[]>;
+  /** Position of the vehicle at (or nearest within 10 min of) each time; null when unknown. */
+  positionsAt(dev: string, times: Date[]): Promise<(LatLon | null)[]>;
   /** Gaps between consecutive records longer than gapS, plus boot/offline events, for outage analysis. */
   outageData(dev: string, from: Date, to: Date, gapS: number): Promise<{ gaps: Gap[]; events: EventRow[] }>;
   purgeOlderThan(days: number): Promise<number>;
@@ -108,4 +111,24 @@ export interface LiveHub {
   fleetSnapshot(): Promise<LiveSummary[]>;
 }
 
-export interface Store extends DeviceRegistry, TelemetryStore, UserStore, AuditLog {}
+export interface LatLon { lat: number; lon: number }
+
+/** A place name for a ~110 m grid cell. */
+export interface Place { key: string; short: string; full: string; source: string }
+
+export interface PlaceStore {
+  getPlaces(keys: string[]): Promise<Map<string, Place>>;
+  putPlaces(places: Place[]): Promise<void>;
+}
+
+/** Turns a position into an address. Nominatim-compatible servers (public OSM, self-hosted, LocationIQ…). */
+export interface Geocoder {
+  readonly source: string;
+  readonly attribution: string;
+  reverse(at: LatLon): Promise<{ short: string; full: string } | null>;
+}
+
+/** Shared rate limit across the whole system (one counter per name). */
+export interface RateGate { take(name: string, perMinute: number): Promise<boolean> }
+
+export interface Store extends DeviceRegistry, TelemetryStore, UserStore, AuditLog, PlaceStore {}

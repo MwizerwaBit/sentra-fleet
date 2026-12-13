@@ -29,8 +29,7 @@ constexpr uint32_t MODEM_BAUD = 115200;
 // --- Vehicle inputs ---
 constexpr int IGN_IN = 32;      // Q1 collector, LOW = ignition ON (internal pull-up)
 constexpr int FUEL_ADC = 34;    // fuel buffer output (ADC1)
-constexpr int VBAT_ADC = 35;    // vehicle voltage divider (ADC1)
-constexpr float VBAT_R1 = 10000.0f, VBAT_R2 = 2200.0f;
+constexpr int VBAT_ADC = 35;    // vehicle voltage divider (ADC1); ratio per board below
 
 // --- microSD (VSPI) ---
 constexpr int SD_CS = 5;        // SCK 18, MISO 19, MOSI 23 (VSPI defaults)
@@ -55,7 +54,9 @@ constexpr bool HAS_CAN = true;
 constexpr int CAN_TX = 21;              // SN65HVD230 D
 constexpr int CAN_RX = 22;              // SN65HVD230 R
 constexpr bool HAS_BATTERY = true;
-constexpr int BATT_ADC = 39;            // backup battery voltage, 100k/100k divider
+constexpr int BATT_ADC = 39;            // backup cell voltage, 100k/100k divider; ~0 V = no battery module
+constexpr float VBAT_R1 = 100000.0f, VBAT_R2 = 10000.0f;   // reads up to 36 V: 12 V and 24 V vehicles
+constexpr int GPS_PWR = 0;              // P-MOSFET gate: LOW = GPS on. 10k pull-up = off at boot / in sleep
 constexpr int BTN_RESET = 12;           // to 3V3 when pressed, 10 kOhm pull-DOWN on board (GPIO12 must be LOW at boot)
 constexpr bool BTN_RESET_ACTIVE_LOW = false;
 #else
@@ -70,6 +71,8 @@ constexpr int CAN_TX = 21;
 constexpr int CAN_RX = 22;
 constexpr bool HAS_BATTERY = false;
 constexpr int BATT_ADC = -1;
+constexpr float VBAT_R1 = 10000.0f, VBAT_R2 = 2200.0f;     // prototype: reads up to 18 V (12 V vehicles only)
+constexpr int GPS_PWR = -1;             // prototype: GPS always powered
 constexpr int BTN_RESET = 39;           // to GND when pressed. Input-only pin: EXTERNAL 10 kOhm pull-up to 3V3
 constexpr bool BTN_RESET_ACTIVE_LOW = true;
 #endif

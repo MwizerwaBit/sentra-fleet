@@ -7,6 +7,8 @@ import { serve } from "@hono/node-server";
 import { createApp } from "./app";
 import { PgStore, connect } from "./adapters/postgres/PgStore";
 import { MemoryLiveHub } from "./adapters/memory/MemoryLiveHub";
+import { MemoryRateGate } from "./adapters/memory/MemoryRateGate";
+import { geocoderFrom } from "./adapters/geocoder/fromEnv";
 
 const env = process.env;
 const sql = connect(env.DATABASE_URL ?? "postgres://localhost/sentra");
@@ -26,6 +28,9 @@ const deps = {
   provisionKeys: (env.PROVISION_KEYS ?? "").split(",").map((s) => s.trim()).filter(Boolean),
   bootstrapAdmin: env.BOOTSTRAP_ADMIN,
   corsOrigin: env.CORS_ORIGIN ?? "*",
+  geocoder: geocoderFrom(env),
+  gate: new MemoryRateGate(),
+  geocodePerMinute: Number(env.GEOCODER_PER_MIN ?? "4"),
 };
 if (deps.jwtSecret.length < 32) throw new Error("JWT_SECRET must be at least 32 characters");
 

@@ -1,0 +1,22 @@
+Qty,References,Value,Footprint,Part number,Notes
+2,C1 C2,2.2uF/100V,C_1210_3225Metric,,"X7R 100 V, next to VIN pin"
+1,C3,100nF/100V,C_0805_2012Metric,,Closest to VIN pin
+1,C4,47uF/63V,CP_Elec_8x10,,Input damping (long car wires)
+1,C5,22nF,C_0805_2012Metric,,Soft start ~5.5 ms
+1,C6,100nF,C_0805_2012Metric,,BOOT to SW
+2,C7 C8,47uF/16V,C_1210_3225Metric,,X7R
+1,D1,SS510,D_SMC,SS510 100 V 5 A,"Catch diode, rated above 60 V"
+1,D2,SMAJ5.0A,D_SMA,SMAJ5.0A,
+1,D3,green,LED_0805_2012Metric,,Power on
+2,H1 H2,M3,MountingHole_3.2mm_M3,,
+1,J1,TO_MAIN,PinHeader_2x05_P2.54mm_Vertical,,"Male 2x5 on the bottom side, plugs into J_PM of the main board"
+1,L1,8.2uH,L_Bourns-SRN8040_8x8.15mm,Bourns SRN8040-8R2Y,Isat >= 4 A
+1,R1,100k,R_0805_2012Metric,,Enable (EN is 60 V tolerant)
+1,R2,49.9k,R_0805_2012Metric,,500 kHz (TI table 7-1)
+1,R3,100k,R_0805_2012Metric,,5.4 V: 0.75 * (1 + 100/16.2)
+1,R4,16.2k,R_0805_2012Metric,,
+1,R5,2.2k,R_0805_2012Metric,,
+1,TP1,TP_VIN,TestPoint_Pad_D1.5mm,,
+1,TP2,TP_5V,TestPoint_Pad_D1.5mm,,
+1,TP3,TP_GND,TestPoint_Pad_D1.5mm,,
+1,U1,LMR16030SDDA,TI_SO-PowerPAD-8_ThermalVias,LMR16030SDDAR,

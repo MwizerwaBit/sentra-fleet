@@ -6,7 +6,7 @@ import postgres from "postgres";
 import { DEFAULT_CONFIG, DeviceConfig } from "@sentra/protocol";
 import { DEFAULT_CALIBRATION } from "../../domain/fuel";
 import type {
-  AuditEntry, Calibration, DeviceRow, DeviceStatus, EventRow, LiveSummary, Store, TelemetryRow, UserRow,
+  AuditEntry, Calibration, DeviceRow, DeviceStatus, EventRow, LatLon, LiveSummary, Place, Store, TelemetryRow, UserRow,
 } from "../../ports";
 
 type Sql = ReturnType<typeof postgres>;
@@ -19,6 +19,7 @@ export function connect(url: string): Sql {
 const toDevice = (r: any): DeviceRow => ({
   id: r.id,
   name: r.name,
+  plate: r.plate ?? "",
   status: r.status,
   fw: r.fw,
   hw: r.hw,
@@ -51,13 +52,18 @@ export class PgStore implements Store {
     return r ? toDevice(r) : null;
   }
   async listDevices() {
-    return (await this.sql`select * from devices order by status, name, id`).map(toDevice);
+    return (await this.sql`select * from devices order by status, plate, name, id`).map(toDevice);
   }
   async setStatus(dev: string, status: DeviceStatus) { await this.sql`update devices set status = ${status} where id = ${dev}`; }
   async setTokenHash(dev: string, hash: string | null) { await this.sql`update devices set token_hash = ${hash} where id = ${dev}`; }
   async setConfig(dev: string, config: DeviceConfig) { await this.sql`update devices set config = ${this.sql.json(config as any)} where id = ${dev}`; }
   async setCalibration(dev: string, cal: Calibration) { await this.sql`update devices set calibration = ${this.sql.json(cal as any)} where id = ${dev}`; }
-  async setName(dev: string, name: string) { await this.sql`update devices set name = ${name} where id = ${dev}`; }
+  async setLabels(dev: string, l: { name?: string; plate?: string }) {
+    const cols: Record<string, string> = {};
+    if (l.name !== undefined) cols.name = l.name;
+    if (l.plate !== undefined) cols.plate = l.plate;
+    if (Object.keys(cols).length) await this.sql`update devices set ${this.sql(cols)} where id = ${dev}`;
+  }
 
   // ---------------------------------------------------------------- telemetry
   async insertRecords(rows: TelemetryRow[]) {
@@ -112,6 +118,34 @@ export class PgStore implements Store {
       gaps: gaps.map((g: any) => ({ from: new Date(g.from), to: new Date(g.to), prevIgn: g.prevIgn, nextIgn: g.nextIgn })),
       events: ev.map((r: any) => ({ dev: r.device_id, ts: new Date(r.ts), kind: r.kind, data: r.data })),
     };
+  }
+
+  async positionsAt(dev: string, times: Date[]) {
+    if (!times.length) return [];
+    // One query: for each time, the record with a fix closest in time (within 10 minutes).
+    const rows = await this.sql`
+      select t.i, p.lat, p.lon
+      from unnest(${times.map((t) => t.toISOString())}::timestamptz[]) with ordinality as t(ts, i)
+      left join lateral (
+        select lat, lon from telemetry
+        where device_id = ${dev} and lat is not null and ts between t.ts - interval '10 minutes' and t.ts + interval '10 minutes'
+        order by abs(extract(epoch from ts - t.ts)) limit 1
+      ) p on true
+      order by t.i`;
+    return rows.map((r: any): LatLon | null => (r.lat == null ? null : { lat: r.lat, lon: r.lon }));
+  }
+
+  async getPlaces(keys: string[]) {
+    const out = new Map<string, Place>();
+    if (!keys.length) return out;
+    const rows = await this.sql`select key, short_name, full_name, source from places where key = any(${keys})`;
+    for (const r of rows as any[]) out.set(r.key, { key: r.key, short: r.short_name, full: r.full_name, source: r.source });
+    return out;
+  }
+  async putPlaces(places: Place[]) {
+    if (!places.length) return;
+    const data = places.map((p) => ({ key: p.key, short_name: p.short, full_name: p.full, source: p.source }));
+    await this.sql`insert into places ${this.sql(data)} on conflict (key) do nothing`;
   }
 
   async purgeOlderThan(days: number) {

@@ -4,7 +4,8 @@
 
 class DeviceIdentity {
  public:
-  void begin();
+  /** keepBoot > 0: woke from deep sleep, continue that session (no flash write). */
+  void begin(uint32_t keepBoot = 0);
   const String& id() const { return id_; }
   const String& token() const { return token_; }
   bool hasToken() const { return token_.length() > 0; }

@@ -21,7 +21,6 @@ sent over 4G (WiFi fallback) to a cloud platform with a live dashboard.
 | [`cloud/`](cloud) | Ingest + API Worker, Durable Objects, database migrations, adapters. | TypeScript, Hono, Cloudflare Workers |
 | [`dashboard/`](dashboard) | Web dashboard. | TypeScript, React, Vite, ECharts, MapLibre |
 | [`hardware/`](hardware) | Schematic as code → KiCad netlist. Main board, power modules, OBD-II option. | Python, SKiDL, KiCad 8 |
-| [`deploy/`](deploy) | Self-hosting on a VPS (Docker Compose) for later. | Docker |
 | [`docs/`](docs) | Specifications, decisions (ADR), manuals. | Markdown / Word |
 
 ## Design rules
@@ -41,5 +40,7 @@ sent over 4G (WiFi fallback) to a cloud platform with a live dashboard.
 | Cloud v0.1 | This repository (deploy with `wrangler`) |
 | Dashboard v0.1 | This repository |
 | PCB rev A | Netlist from `hardware/` → KiCad layout (next) |
+
+**Deploy:** step-by-step guide with times → [`docs/DEPLOY.md`](docs/DEPLOY.md) (first time about 1.5–2.5 h, updates a few minutes).
 
 See [`docs/README.md`](docs/README.md) for the document plan.

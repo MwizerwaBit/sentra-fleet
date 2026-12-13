@@ -1,7 +1,7 @@
 /** In-memory Store for tests and quick local demos. Not for production. */
 import { DEFAULT_CONFIG, type DeviceConfig } from "@sentra/protocol";
 import { DEFAULT_CALIBRATION } from "../../domain/fuel";
-import type { AuditEntry, Calibration, DeviceRow, DeviceStatus, EventRow, LiveSummary, Store, TelemetryRow, UserRow } from "../../ports";
+import type { AuditEntry, Calibration, DeviceRow, DeviceStatus, EventRow, LatLon, LiveSummary, Place, Store, TelemetryRow, UserRow } from "../../ports";
 
 export class MemoryStore implements Store {
   devices = new Map<string, DeviceRow>();
@@ -9,10 +9,11 @@ export class MemoryStore implements Store {
   records: TelemetryRow[] = [];
   eventsList: EventRow[] = [];
   audit: AuditEntry[] = [];
+  places = new Map<string, Place>();
 
   async upsertPending(dev: string, fw: string, hw: string) {
     const d = this.devices.get(dev) ?? {
-      id: dev, name: "", status: "pending" as DeviceStatus, fw, hw, tokenHash: null, config: DEFAULT_CONFIG,
+      id: dev, name: "", plate: "", status: "pending" as DeviceStatus, fw, hw, tokenHash: null, config: DEFAULT_CONFIG,
       calibration: DEFAULT_CALIBRATION, lastSeen: null, lastState: null, createdAt: new Date().toISOString(),
     };
     Object.assign(d, { fw, hw });
@@ -26,7 +27,7 @@ export class MemoryStore implements Store {
   async setTokenHash(dev: string, tokenHash: string | null) { this.patch(dev, { tokenHash }); }
   async setConfig(dev: string, config: DeviceConfig) { this.patch(dev, { config }); }
   async setCalibration(dev: string, calibration: Calibration) { this.patch(dev, { calibration }); }
-  async setName(dev: string, name: string) { this.patch(dev, { name }); }
+  async setLabels(dev: string, l: { name?: string; plate?: string }) { this.patch(dev, l); }
 
   async insertRecords(rows: TelemetryRow[]) { this.records.push(...rows); }
   async insertEvents(rows: EventRow[]) { this.eventsList.push(...rows); }
@@ -34,7 +35,7 @@ export class MemoryStore implements Store {
   async history(dev: string, from: Date, to: Date) {
     return this.records.filter((r) => r.dev === dev && r.ts >= from && r.ts <= to)
       .sort((a, b) => +a.ts - +b.ts)
-      .map((r) => ({ ts: r.ts, lat: r.lat, lon: r.lon, speed: r.speed, fuel_raw: r.fuelRaw, fuel_filt: r.fuelFilt, ign: r.ign, tq: r.tq, delay_s: r.delayS }));
+      .map((r) => ({ ts: r.ts, lat: r.lat, lon: r.lon, speed: r.speed, fuel_raw: r.fuelRaw, fuel_filt: r.fuelFilt, ign: r.ign, vbat: r.vbat, mode: r.mode, tq: r.tq, delay_s: r.delayS }));
   }
   async events(dev: string, from: Date, to: Date) { return this.eventsList.filter((e) => e.dev === dev && e.ts >= from && e.ts <= to); }
   async outageData(dev: string, from: Date, to: Date, gapS: number) {
@@ -44,6 +45,16 @@ export class MemoryStore implements Store {
       if ((+rs[i].ts - +rs[i - 1].ts) / 1000 > gapS) gaps.push({ from: rs[i - 1].ts, to: rs[i].ts, prevIgn: rs[i - 1].ign, nextIgn: rs[i].ign });
     return { gaps, events: this.eventsList.filter((e) => e.dev === dev && (e.kind === "boot" || e.kind === "offline") && e.ts >= from && e.ts <= to) };
   }
+  async positionsAt(dev: string, times: Date[]) {
+    const fixes = this.records.filter((r) => r.dev === dev && r.lat != null && r.lon != null);
+    return times.map((t): LatLon | null => {
+      let best: TelemetryRow | null = null;
+      for (const r of fixes) if (Math.abs(+r.ts - +t) <= 600_000 && (!best || Math.abs(+r.ts - +t) < Math.abs(+best.ts - +t))) best = r;
+      return best ? { lat: best.lat!, lon: best.lon! } : null;
+    });
+  }
+  async getPlaces(keys: string[]) { return new Map(keys.filter((k) => this.places.has(k)).map((k) => [k, this.places.get(k)!])); }
+  async putPlaces(places: Place[]) { for (const p of places) if (!this.places.has(p.key)) this.places.set(p.key, p); }
   async purgeOlderThan(days: number) {
     const cut = Date.now() - days * 86400_000, before = this.records.length;
     this.records = this.records.filter((r) => r.ts.getTime() >= cut);

@@ -28,3 +28,7 @@ hardware/**/_autosave-*
 .DS_Store
 Thumbs.db
 dashboard/dist/
+hardware/*.erc
+hardware/*.log
+hardware/*_sklib.py
+docs/src/node_modules/

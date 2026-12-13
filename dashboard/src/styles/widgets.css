@@ -1,0 +1,119 @@
+/* Widget contents. One section per widget file in src/widgets/. */
+.wcol { display: flex; flex-direction: column; gap: 10px; height: 100%; }
+.grow { flex: 1; min-height: 0; }
+.wrow { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+
+/* ---------------------------------------------------------------- KPI strip (FleetSummary) */
+.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; height: 100%; align-content: center; }
+
+/* ---------------------------------------------------------------- vehicle hero (VehicleWidget) */
+.hero { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 16px; height: 100%; }
+.hero-left { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.hero-id { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.hero-id h3 { font-size: 15px; font-weight: 700; }
+.hero-gear { display: flex; justify-content: center; gap: 6px; margin-top: 4px; }
+.hero-gear span {
+  width: 30px; height: 30px; display: grid; place-items: center; border-radius: 8px;
+  font-weight: 800; font-size: 13px; color: var(--faint); background: var(--surface-sunk); border: 1px solid var(--border);
+}
+.hero-gear span.on { color: var(--on-accent); background: var(--accent-fill); border-color: var(--accent-fill); box-shadow: var(--glow); }
+.hero-meta { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; text-align: center; }
+.hero-meta b { display: block; font-size: 16px; }
+.hero-meta span { font-size: 11.5px; color: var(--muted); }
+.hero-right { display: grid; gap: 8px; align-content: start; }
+@container (max-width: 560px) {
+  .hero { grid-template-columns: 1fr; }
+}
+
+/* ---------------------------------------------------------------- map (MapWidget) */
+.map { width: 100%; height: 100%; min-height: 220px; border-radius: 12px; overflow: hidden; }
+.maplibregl-ctrl-group { background: var(--surface-strong) !important; border: 1px solid var(--border); box-shadow: var(--shadow) !important; }
+.maplibregl-ctrl-group button { width: 34px; height: 34px; }
+[data-theme="dark"] .maplibregl-ctrl-group button .maplibregl-ctrl-icon { filter: invert(1); }
+.maplibregl-ctrl-group button.fit-btn { color: var(--text); font-size: 16px; }
+.maplibregl-ctrl-attrib { font-size: 10px; }
+
+.vmarker { display: grid; justify-items: center; gap: 3px; cursor: pointer; }
+.vmarker-pin {
+  position: relative; width: 30px; height: 30px; border-radius: 50%;
+  display: grid; place-items: center;
+  background: var(--tone); border: 3px solid #fff; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+}
+.vmarker-pin svg { color: #fff; transition: transform 0.4s ease; }
+.vmarker.stale .vmarker-pin { opacity: 0.55; }
+.vmarker.sel .vmarker-pin { box-shadow: 0 0 0 4px var(--accent), 0 2px 10px rgba(0, 0, 0, 0.4); }
+.vmarker.sel .plate { box-shadow: 0 0 0 2px var(--accent); }
+
+/* ---------------------------------------------------------------- vehicle list (VehicleList) */
+.vlist { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.vitem {
+  display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 12px; align-items: center;
+  padding: 10px 12px; border-radius: var(--radius-sm);
+  background: var(--surface-sunk); border: 1px solid var(--border); cursor: pointer;
+}
+.vitem:hover { border-color: var(--border-strong); }
+.vitem.sel { border-color: var(--accent); box-shadow: var(--glow); }
+.vitem-main { min-width: 0; display: grid; gap: 3px; }
+.vitem-line { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; font-size: 12.5px; color: var(--muted); }
+.vitem-line b { color: var(--text); font-weight: 600; }
+.vitem-name { font-size: 13px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vitem-why { font-size: 12px; color: var(--warn); }
+.vitem-act { display: flex; gap: 6px; }
+
+/* ---------------------------------------------------------------- health (HealthWidget) */
+.health { display: grid; gap: 6px; }
+.hrow {
+  display: grid; grid-template-columns: 34px 110px minmax(0, 1fr) auto; gap: 10px; align-items: center;
+  padding: 7px 10px; border-radius: var(--radius-sm); background: var(--surface-sunk); border: 1px solid var(--border);
+}
+.hrow-icon { width: 34px; height: 34px; display: grid; place-items: center; border-radius: 9px; color: var(--tone); background: color-mix(in srgb, var(--tone) 14%, transparent); }
+.hrow b { font-size: 13px; }
+.hrow span { font-size: 12.5px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; }
+@container (max-width: 420px) { .hrow { grid-template-columns: 34px minmax(0, 1fr) auto; } .hrow span { grid-column: 2; } }
+
+/* ---------------------------------------------------------------- timelines (EventsWidget, OutagesWidget) */
+.timeline { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.tl-item { display: grid; grid-template-columns: 30px minmax(0, 1fr); gap: 10px; padding: 8px 4px; border-bottom: 1px solid var(--border); }
+.tl-icon { width: 30px; height: 30px; display: grid; place-items: center; border-radius: 9px; color: var(--tone); background: color-mix(in srgb, var(--tone) 14%, transparent); }
+.tl-title { font-size: 13px; font-weight: 600; }
+.tl-detail { font-size: 12.5px; color: var(--muted); }
+.tl-time { font-size: 11.5px; color: var(--muted); }
+
+/* ---------------------------------------------------------------- narrow widgets (phones, small cards) */
+@container (max-width: 600px) {
+  .kpis { grid-auto-flow: column; grid-auto-columns: minmax(140px, 46%); grid-template-columns: none; overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: 4px; }
+  .kpis .stat { scroll-snap-align: start; }
+}
+@container (max-width: 440px) {
+  /* A row with an Approve button puts its actions on their own line, so nothing overlaps. */
+  .vitem:has(.vitem-act .btn) { grid-template-columns: auto minmax(0, 1fr); }
+  .vitem:has(.vitem-act .btn) .vitem-act { grid-column: 1 / -1; justify-content: flex-end; }
+}
+
+/* Point details: chart tooltips and route-trail popups share one look. */
+.pinfo { font-size: 12px; line-height: 1.4; min-width: 190px; color: var(--text); }
+.pinfo-time { margin-bottom: 2px; }
+.pinfo-place { color: var(--muted); margin-bottom: 4px; }
+.pinfo table { border-collapse: collapse; width: 100%; }
+.pinfo th { text-align: left; font-weight: 500; color: var(--muted); padding: 1px 12px 1px 0; }
+.pinfo td { text-align: right; font-variant-numeric: tabular-nums; }
+.pinfo-late { margin-top: 4px; color: var(--late); font-weight: 600; }
+.pinfo-hint { margin-top: 4px; color: var(--muted); font-size: 11px; }
+
+/* Map: route trail controls and popups */
+.map-wrap { position: relative; width: 100%; height: 100%; }
+.map-overlay {
+  position: absolute; top: 10px; left: 10px; right: 56px; z-index: 2; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px;
+  width: fit-content; max-width: calc(100% - 66px); padding: 6px 10px; border-radius: 10px;
+  background: var(--surface-strong); border: 1px solid var(--border); box-shadow: var(--shadow);
+}
+.map-overlay .seg button { padding: 3px 8px; font-size: 12px; }
+.map-legend { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); }
+.lg { display: inline-block; width: 16px; height: 0; border-top: 4px solid var(--accent); border-radius: 2px; margin-left: 4px; }
+.lg-late { border-top-color: var(--late); }
+.lg-gap { border-top: 3px dashed var(--muted); }
+.trail-popup .maplibregl-popup-content { background: var(--surface-strong); color: var(--text); border: 1px solid var(--border); border-radius: 10px; box-shadow: var(--shadow); padding: 8px 10px; }
+.trail-popup.maplibregl-popup-anchor-bottom .maplibregl-popup-tip { border-top-color: var(--surface-strong); }
+.trail-popup.maplibregl-popup-anchor-top .maplibregl-popup-tip { border-bottom-color: var(--surface-strong); }
+.trail-popup.maplibregl-popup-anchor-left .maplibregl-popup-tip { border-right-color: var(--surface-strong); }
+.trail-popup.maplibregl-popup-anchor-right .maplibregl-popup-tip { border-left-color: var(--surface-strong); }
