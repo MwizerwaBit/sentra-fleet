@@ -52,6 +52,8 @@ class ModemAir780 {
   int pwrKey_ = -1;
   Pump pump_;
   bool connected_ = false, simOk_ = false, regOk_ = false, tcpOpen_ = false;
+  String apn_, ipAddr_;
+  bool openScene();
   int csq_ = 99;
   uint16_t failures_ = 0;
 };
