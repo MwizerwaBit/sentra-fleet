@@ -21,7 +21,7 @@ new_sqlite_classes = ["DeviceHub", "FleetHub"]
 #   npx wrangler hyperdrive create sentra-db --connection-string="postgres://USER:PASS@HOST/DB?sslmode=require"
 [[hyperdrive]]
 binding = "HYPERDRIVE"
-id = "REPLACE_WITH_HYPERDRIVE_ID"
+id = "45736842ffad41ba86d0993a626a34f3"
 
 # R2 (later: firmware images, raw archive). Not used yet; enabling R2 asks for a payment card.
 # [[r2_buckets]]
