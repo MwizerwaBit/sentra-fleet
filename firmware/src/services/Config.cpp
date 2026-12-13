@@ -30,8 +30,11 @@ void Config::applyJson(JsonVariantConst j) {
   JsonVariantConst r = j["rate"];
   if (!r.isNull()) {
     take(r, "drive_s", rate.driveS);
+    take(r, "fast_s", rate.fastS);
     take(r, "stop_s", rate.stopS);
     take(r, "batch_s", rate.batchS);
+    take(r, "batch_stop_s", rate.batchStopS);
+    take(r, "turn_deg", rate.turnDeg);
     take(r, "sleep_after_s", rate.sleepAfterS);
   }
 
@@ -79,8 +82,11 @@ void Config::toJson(JsonObject j) const {
   }
   JsonObject r = j["rate"].to<JsonObject>();
   r["drive_s"] = rate.driveS;
+  r["fast_s"] = rate.fastS;
   r["stop_s"] = rate.stopS;
   r["batch_s"] = rate.batchS;
+  r["batch_stop_s"] = rate.batchStopS;
+  r["turn_deg"] = rate.turnDeg;
   r["sleep_after_s"] = rate.sleepAfterS;
   JsonObject f = j["fuel"].to<JsonObject>();
   f["src"] = fuel.src;

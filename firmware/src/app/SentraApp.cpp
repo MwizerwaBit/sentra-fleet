@@ -151,8 +151,8 @@ void SentraApp::handleButtons() {
 
 void SentraApp::sampleInputs() {
   int edge = ign_.update();
-  if (edge > 0) { event(proto::EV_IGN_ON); recordTick_.force(); }
-  if (edge < 0) { event(proto::EV_IGN_OFF); recordTick_.force(); }
+  if (edge > 0) { event(proto::EV_IGN_ON); forceRecord_ = true; }
+  if (edge < 0) { event(proto::EV_IGN_OFF); forceRecord_ = true; }
 
   if (fuelTick_.due(millis()) && fuel_) {
     float v = fuel_->read();
@@ -201,9 +201,17 @@ void SentraApp::event(const char* kind, const String& detail) {
 
 void SentraApp::scheduleRecords() {
   const Config& c = cfg_.get();
-  bool fast = strcmp(mode(), proto::MODE_DRIVING) == 0 || millis() < alarmUntilMs_;   // alarm: record like driving
-  recordTick_.setPeriod((fast ? c.rate.driveS : c.rate.stopS) * 1000UL);
-  if (!recordTick_.due(millis())) return;
+  TrackConfig tc;
+  tc.driveS = c.rate.driveS; tc.fastS = c.rate.fastS; tc.stopS = c.rate.stopS;
+  tc.batchS = c.rate.batchS; tc.batchStopS = c.rate.batchStopS; tc.turnDeg = c.rate.turnDeg;
+  if (millis() < alarmUntilMs_) { tc.stopS = tc.driveS; tc.batchStopS = 60; }   // alarm: record like driving, send every minute
+  TrackSample x{millis(), ign_.on(), gps_.hasFix(), gps_.speedKmh(), gps_.heading()};
+  TrackDecision d = track::step(track_, x, tc);
+  uploadPeriodS_ = d.uploadPeriodS;
+  if (d.motionChanged) tel_.markUrgent();   // started or stopped moving: send now
+  if (!d.record && !forceRecord_) return;
+  forceRecord_ = false;
+  track::recorded(track_, x);
   Record r;
   r.t = now();
   r.q = tel_.nextSeq();
@@ -255,7 +263,7 @@ void SentraApp::fillHealth(JsonObject h) {
 
 void SentraApp::scheduleUploads() {
   const Config& c = cfg_.get();
-  bool due = millis() - lastBatchMs_ >= c.rate.batchS * 1000UL && tel_.pendingRecords() > 0;
+  bool due = millis() - lastBatchMs_ >= uploadPeriodS_ * 1000UL && tel_.pendingRecords() > 0;
   bool full = tel_.pendingRecords() >= Telemetry::MAX_RECORDS - 5;
   if (!(due || full || tel_.hasUrgent())) return;
   if (!id_.hasToken() && !full) return;   // keep collecting until approved
@@ -334,7 +342,8 @@ void SentraApp::applyConfig() {
   if (board::HAS_FUEL_RANGE) adc_.setRange(c.fuel.range);
   float jump = fuel_ == &obd_ ? 30.0f : c.fuel.jumpMv;   // OBD unit is per-mille: 3 % of tank
   filter_.configure(2.0f, c.fuel.stopWinS, c.fuel.driveTauS, jump);
-  LOGI("APP", "fuel source %s, rates drive %us stop %us batch %us", fuel_->name(), c.rate.driveS, c.rate.stopS, c.rate.batchS);
+  LOGI("APP", "fuel source %s, records %u-%us moving / %us stopped, uploads %us moving / %us stopped", fuel_->name(),
+       c.rate.fastS, c.rate.driveS, c.rate.stopS, c.rate.batchS, c.rate.batchStopS);
 }
 
 void SentraApp::runCommands(const String& json) {
@@ -440,7 +449,7 @@ bool SentraApp::parkedWake() {
   // Alarm: stay awake for 10 minutes with GPS on; the normal loop records every rate.drive_s.
   setGpsPower(true);
   alarmUntilMs_ = millis() + 600000UL;
-  recordTick_.force();
+  forceRecord_ = true;
   return true;
 }
 

@@ -30,6 +30,7 @@ void ConnectivityManager::enter(NetState s) {
     switch (s) { case NetState::SetupWindow: return "setup"; case NetState::WifiSession: return "wifi";
                  case NetState::Cell: return "cell"; case NetState::WifiFallback: return "wifi_fb"; default: return "offline"; }
   }());
+  if (s != NetState::Cell) cell_.drop();   // a kept 4G connection is useless on another path
   state_ = s;
   enteredMs_ = millis();
   wifiStarted_ = false;
@@ -65,7 +66,7 @@ void ConnectivityManager::reportResult(bool ok) {
   if (ok) { uploadFails_ = 0; cellFails_ = 0; return; }
   if (++uploadFails_ >= UPLOAD_FAILS_BEFORE_RECONNECT) {
     uploadFails_ = 0;
-    if (state_ == NetState::Cell) { modem_.markDown(); cellFails_++; }
+    if (state_ == NetState::Cell) { cell_.drop(); modem_.markDown(); cellFails_++; }
     else if (onWifi()) enter(NetState::Cell);
   }
 }
@@ -140,6 +141,7 @@ void ConnectivityManager::loop() {
 }
 
 void ConnectivityManager::shutdown() {
+  cell_.drop();
   WiFi.disconnect(true);
   WiFi.mode(WIFI_OFF);
   modem_.powerOff();

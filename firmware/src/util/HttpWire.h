@@ -35,11 +35,11 @@ inline bool parseUrl(const std::string& url, Url* u) {
   return !u->host.empty() && u->port > 0;
 }
 
-/** Request head + body. Connection: close, so each request is one TLS session. */
+/** Request head + body. keepAlive: the connection stays open for the next request (no new TLS handshake). */
 inline std::string buildRequest(const char* method, const Url& u, const std::vector<std::pair<std::string, std::string>>& headers,
-                                const std::string& body) {
+                                const std::string& body, bool keepAlive = false) {
   std::string r = std::string(method) + " " + u.path + " HTTP/1.1\r\nHost: " + u.host + "\r\n";
-  r += "User-Agent: SentraBox\r\nAccept: application/json\r\nConnection: close\r\n";
+  r += std::string("User-Agent: SentraBox\r\nAccept: application/json\r\nConnection: ") + (keepAlive ? "keep-alive" : "close") + "\r\n";
   for (auto& h : headers) r += h.first + ": " + h.second + "\r\n";
   if (!body.empty() || std::string(method) == "POST") {
     r += "Content-Type: application/json\r\nContent-Length: " + std::to_string(body.size()) + "\r\n";
@@ -58,6 +58,8 @@ class Response {
   bool done() const { return done_; }
   bool bad() const { return bad_; }
   int status() const { return status_; }
+  /** The server said "Connection: close": do not reuse the connection. */
+  bool closeAfter() const { return close_; }
   const std::string& body() const { return body_; }
 
  private:
@@ -89,6 +91,8 @@ class Response {
           length_ = std::atol(l.c_str() + 15);
         } else if (startsWithNoCase(l, "transfer-encoding:") && l.find("chunked") != std::string::npos) {
           chunked_ = true;
+        } else if (startsWithNoCase(l, "connection:") && l.find("close") != std::string::npos) {
+          close_ = true;
         }
         break;
       case ChunkSize:
@@ -133,7 +137,7 @@ class Response {
   std::string cur_, body_;
   int status_ = 0;
   long length_ = -1, chunkLeft_ = 0;
-  bool chunked_ = false, done_ = false, bad_ = false;
+  bool chunked_ = false, done_ = false, bad_ = false, close_ = false;
 };
 
 }  // namespace http

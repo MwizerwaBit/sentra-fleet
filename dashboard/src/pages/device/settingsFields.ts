@@ -13,9 +13,11 @@ export const SECTIONS: Section[] = [
     { p: ["net", "setup_pass"], label: "Setup hotspot password", type: "password" },
   ] },
   { title: "Reporting", fields: [
-    { p: ["rate", "drive_s"], label: "Record while driving, every", type: "number", unit: "s" },
+    { p: ["rate", "drive_s"], label: "Record while driving below 40 km/h, every", type: "number", unit: "s" },
+    { p: ["rate", "fast_s"], label: "Record at 80 km/h and faster, every", type: "number", unit: "s", hint: "Between 40 and 80 km/h: halfway. Turns, big speed changes, start and stop add a record at once" },
     { p: ["rate", "stop_s"], label: "Record while stopped, every", type: "number", unit: "s" },
-    { p: ["rate", "batch_s"], label: "Upload every", type: "number", unit: "s" },
+    { p: ["rate", "batch_s"], label: "Upload while moving, every", type: "number", unit: "s" },
+    { p: ["rate", "batch_stop_s"], label: "Upload while stopped, every", type: "number", unit: "s", hint: "Start, stop and every event (ignition, fuel jump …) are sent at once" },
     { p: ["rate", "sleep_after_s"], label: "Parked watch starts after ignition off", type: "number", unit: "s" },
   ] },
   { title: "Parked watch", fields: [
@@ -35,6 +37,7 @@ export const SECTIONS: Section[] = [
     { p: ["net", "setup_window_s"], label: "Setup hotspot search time", type: "number", unit: "s" },
     { p: ["fuel", "stop_win_s"], label: "Fuel median window when stopped", type: "number", unit: "s" },
     { p: ["fuel", "drive_tau_s"], label: "Fuel smoothing while driving", type: "number", unit: "s" },
+    { p: ["rate", "turn_deg"], label: "Extra record at a turn of", type: "number", unit: "°" },
     { p: ["fuel", "r1"], label: "Divider R1 (information)", type: "number", unit: "Ω" },
     { p: ["fuel", "r2"], label: "Divider R2 (information)", type: "number", unit: "Ω" },
     { p: ["park", "slow_s"], label: "Record while parked on a weak battery, every", type: "number", unit: "s" },

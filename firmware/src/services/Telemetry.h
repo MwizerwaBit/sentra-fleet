@@ -34,6 +34,8 @@ class Telemetry {
   void addRecord(const Record& r);
   void addEvent(uint32_t t, const char* kind, const String& detailJson = "", uint32_t uptime = UINT32_MAX);
   bool hasUrgent() const { return urgent_; }
+  /** Send at the next chance even without an event (vehicle started or stopped moving). */
+  void markUrgent() { urgent_ = true; }
   size_t pendingRecords() const { return recs_.size(); }
   size_t pendingEvents() const { return evs_.size(); }
   bool empty() const { return recs_.empty() && evs_.empty(); }

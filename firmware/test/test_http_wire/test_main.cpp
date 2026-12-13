@@ -25,6 +25,16 @@ static void test_request() {
   TEST_ASSERT_TRUE(r.rfind("POST /v1/register HTTP/1.1\r\nHost: h.dev\r\n", 0) == 0);
   TEST_ASSERT_TRUE(r.find("X-Provision-Key: k\r\n") != std::string::npos);
   TEST_ASSERT_TRUE(r.find("Content-Length: 7\r\n\r\n{\"a\":1}") != std::string::npos);
+  TEST_ASSERT_TRUE(r.find("Connection: close") != std::string::npos);
+  TEST_ASSERT_TRUE(http::buildRequest("GET", u, {}, "", true).find("Connection: keep-alive") != std::string::npos);
+}
+
+static void test_connection_close_header() {
+  http::Response p;
+  std::string resp = "HTTP/1.1 200 OK\r\nConnection: close\r\nContent-Length: 2\r\n\r\n{}";
+  p.feed(resp.data(), resp.size());
+  TEST_ASSERT_TRUE(p.done());
+  TEST_ASSERT_TRUE(p.closeAfter());
 }
 
 static void test_content_length_in_pieces() {
@@ -65,5 +75,6 @@ int main() {
   RUN_TEST(test_content_length_in_pieces);
   RUN_TEST(test_chunked);
   RUN_TEST(test_no_length_until_close_and_bad);
+  RUN_TEST(test_connection_close_header);
   return UNITY_END();
 }

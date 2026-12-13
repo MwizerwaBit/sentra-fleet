@@ -7,7 +7,8 @@ import type { DeviceConfig } from "@sentra/protocol";
 /** Records are "sent late" when they arrived well after the box would normally upload them. */
 export function lateAfterS(cfg: DeviceConfig, ign: number | null | undefined): number {
   const parked = !ign;
-  return (parked ? cfg.park?.upload_s ?? 600 : cfg.rate.batch_s) + 300;
+  const awake = Math.max(cfg.rate.batch_s, cfg.rate.batch_stop_s ?? cfg.rate.batch_s);   // stopped uploads are slower
+  return (parked ? cfg.park?.upload_s ?? 600 : awake) + 300;
 }
 
 export interface TrackRow {

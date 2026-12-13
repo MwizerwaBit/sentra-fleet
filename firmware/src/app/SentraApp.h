@@ -18,6 +18,7 @@
 #include "../services/OtaUpdater.h"
 #include "../services/LinkMonitor.h"
 #include "../services/ParkWatch.h"
+#include "../services/TrackPolicy.h"
 #include "../util/Interval.h"
 
 class SentraApp {
@@ -77,7 +78,10 @@ class SentraApp {
   LinkMonitor link_;
 
   // --- timers and state
-  Interval fuelTick_{500}, powerTick_{1000}, recordTick_{15000}, queueTick_{3000};
+  Interval fuelTick_{500}, powerTick_{1000}, queueTick_{3000};
+  TrackState track_;                     // adaptive recording / upload timing while awake
+  bool forceRecord_ = false;             // ignition change or alarm: record now
+  uint32_t uploadPeriodS_ = 120;
   uint32_t lastBatchMs_ = 0, regNextMs_ = 0, lowVoltSinceMs_ = 0, lowVoltSentMs_ = 0;
   int64_t timeOffset_ = 0;     // epoch - millis()/1000, learned from GPS or the server
   bool haveClock_ = false, markedHealthy_ = false, inPump_ = false;

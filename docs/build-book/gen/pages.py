@@ -478,7 +478,7 @@ def code():
     b += box("note", "Each box gets its own access token when you approve it. The provision key is the same for all boxes. You can revoke one box in the dashboard.")
     b += '<h2 id="settings">Settings in the dashboard (no upload)</h2>'
     b += table(["Group", "Examples", "Default"], [
-        ("Recording", "Record while driving / while stopped, upload every", "15 s / 60 s, 60 s"),
+        ("Recording", "Record by speed (< 40 km/h / ≥ 80 km/h), stopped; upload moving / stopped", "15 s / 5 s, 60 s; 30 s / 120 s"),
         ("Parked watch", "Record while parked, upload while parked, check position, movement alert above, save car battery below", "60 s, 600 s, 300 s, 50 m, 11.8 V"),
         ("Fuel", "Fuel source (sender wire or OBD-II), refuel / theft alert above, divider R1 / R2 (information)", "sender wire, 150 mV, 100 k / 22 k"),
         ("Network", "APN, setup hotspot, known WiFi networks", "—"), ("Lights", "Lights stay on for", "5 min")])

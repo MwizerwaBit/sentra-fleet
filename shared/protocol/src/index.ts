@@ -110,9 +110,12 @@ export const DeviceConfig = z.object({
     setup_window_s: z.number().int().min(30).max(600).default(120),
   }),
   rate: z.object({
-    drive_s: z.number().int().min(5).max(600).default(15),
-    stop_s: z.number().int().min(10).max(3600).default(60),
-    batch_s: z.number().int().min(10).max(3600).default(60),
+    drive_s: z.number().int().min(5).max(600).default(15),         // record period moving < 40 km/h
+    fast_s: z.number().int().min(2).max(60).default(5),            // record period at >= 80 km/h (40–80: halfway)
+    stop_s: z.number().int().min(10).max(3600).default(60),        // record period stopped (ignition on)
+    batch_s: z.number().int().min(10).max(3600).default(30),       // upload period while moving
+    batch_stop_s: z.number().int().min(30).max(3600).default(120), // upload period while stopped
+    turn_deg: z.number().int().min(10).max(90).default(30),        // heading change that adds a record
     sleep_after_s: z.number().int().min(60).max(86400).default(600),
   }),
   fuel: z.object({

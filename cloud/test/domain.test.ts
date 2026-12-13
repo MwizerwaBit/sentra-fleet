@@ -190,7 +190,7 @@ describe("track", () => {
   const at = (s: number) => new Date(Date.UTC(2026, 11, 12, 8, 0, s));
   const row = (s: number, extra: object = {}) => ({ ts: at(s), lat: -1.95, lon: 30.06, speed: 40, fuel_filt: 1500, ign: 1, delay_s: 5, ...extra });
   it("parked records are late only after the parked upload period", () => {
-    expect(lateAfterS(DEFAULT_CONFIG, 1)).toBe(360);   // batch 60 + 300
+    expect(lateAfterS(DEFAULT_CONFIG, 1)).toBe(420);   // slowest awake upload (stopped, 120) + 300
     expect(lateAfterS(DEFAULT_CONFIG, 0)).toBe(900);   // upload 600 + 300
   });
   it("marks gaps, late points, skips positions without a fix", () => {
