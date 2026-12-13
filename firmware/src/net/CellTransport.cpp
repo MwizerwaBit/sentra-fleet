@@ -20,12 +20,15 @@ int CellTransport::request(const char* method, const String& url, const String& 
 
   uint32_t t0 = millis();
   if (!c.connect(u.host.c_str(), u.port)) {
-    LOGW("CELL", "%s %s:%u failed after %lu ms", u.tls ? "TLS" : "TCP", u.host.c_str(), u.port, (unsigned long)(millis() - t0));
+    char err[100] = "";
+    if (u.tls) tls.lastError(err, sizeof err);
+    LOGW("CELL", "%s %s:%u failed after %lu ms %s", u.tls ? "TLS" : "TCP", u.host.c_str(), u.port, (unsigned long)(millis() - t0), err);
     c.stop();
     modem_.tcpClose();
     return -1;
   }
 
+  LOGI("CELL", "%s up in %lu ms", u.tls ? "TLS" : "TCP", (unsigned long)(millis() - t0));
   std::vector<std::pair<std::string, std::string>> hs;
   for (size_t i = 0; i < n; i++) hs.emplace_back(headers[i].name, headers[i].value.c_str());
   std::string req = http::buildRequest(method, u, hs, body.c_str());
