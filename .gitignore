@@ -1,5 +1,5 @@
 # PlatformIO / firmware
-firmware/.pio/
+.pio/
 firmware/.vscode/
 firmware/include/secrets.h
 
