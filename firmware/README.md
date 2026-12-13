@@ -55,12 +55,12 @@ pio test -e native                # host unit tests (fuel filter)
 | WiFi drops or settings change | Goes back to 4G automatically. |
 | 4G fails 3× | Tries known WiFi networks; checks 4G again every 10 min. |
 | No network | Saves batches on SD; sends them oldest-first when back online. |
-| Ignition off > `sleep_after_s` | Sends a parking record, powers the modem down, deep sleep. |
-| Asleep | Wakes on ignition, WiFi button, or every `heartbeat_s` (position + fuel check). |
+| Ignition off > `sleep_after_s` | Parked watch: deep sleep, wake every `park.sample_s` (60 s) for a record, upload every `park.upload_s`; fuel change or movement is sent at once. |
+| Asleep | Wakes on ignition, WiFi button, or the parked-watch timer. |
 | Reset button | 5 s: LEDs on · 8 s: warning flash · 10 s: settings reset (identity, token, SD data kept). Every press is reported. |
 
 ## To verify on hardware (v0.1)
 
-- Air780 HTTPS (`AT+HTTPSSL=1`) and header (`AT+HTTPPARA="USERDATA"`) commands with your AT firmware version.
+- 4G HTTPS: TLS runs on the ESP32 (SSLClient / mbedTLS, with SNI) over the Air780 TCP socket (`AT+CIPSTART`, `CIPSEND`, `CIPRXGET`). The modem's own HTTPS sends no SNI and Cloudflare refuses it (status 605 on AirM2M_780EX_V1179).
 - GPS draws power while the ESP32 sleeps: PCB rev A switches GPS power off during sleep.
 - TLS certificate pinning and signed OTA images are open items (`docs/specs/security.md`).
