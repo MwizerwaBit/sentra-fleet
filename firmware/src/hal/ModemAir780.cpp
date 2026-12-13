@@ -105,9 +105,35 @@ bool ModemAir780::connect(const String& apn) {
   String r;
   at("AT+SAPBR=2,1", "OK", 5000, &r);
   connected_ = r.indexOf("+SAPBR: 1,1") >= 0;
+  sslHost_ = "";
   if (!connected_) failures_++;
   LOGI("MODEM", "data %s csq=%d", connected_ ? "UP" : "FAIL", csq_);
   return connected_;
+}
+
+/**
+ * HTTPS settings for the modem's HTTP stack (SSL context 153). Without them the module offers old TLS and no
+ * server name, and Cloudflare closes the handshake: +HTTPACTION status 605 "SSL failed to establish channel".
+ * TLS 1.2, no certificate check (the module has no clock or CA store; the token authenticates the box),
+ * server name = host for SNI.
+ */
+void ModemAir780::configureSsl(const String& host) {
+  if (sslHost_ == host) return;
+  const String cmds[] = {
+    "AT+SSLCFG=\"sslversion\",153,3",
+    "AT+SSLCFG=\"seclevel\",153,0",
+    "AT+SSLCFG=\"ciphersuite\",153,0XFFFF",
+    "AT+SSLCFG=\"ignorelocaltime\",153,1",
+    "AT+SSLCFG=\"negotiatetimeout\",153,60",
+    String("AT+SSLCFG=\"hostname\",153,\"") + host + "\"",
+  };
+  bool allOk = true;
+  for (const String& c : cmds) {
+    String r;
+    if (!at(c, "OK", 2000, &r)) { allOk = false; r.trim(); LOGW("MODEM", "%s -> %s", c.c_str(), r.length() ? r.c_str() : "no answer"); }
+  }
+  LOGI("MODEM", "HTTPS settings for %s %s", host.c_str(), allOk ? "OK" : "(some refused, see above)");
+  sslHost_ = host;
 }
 
 int ModemAir780::http(const char* method, const String& url, const String& body,
@@ -117,7 +143,11 @@ int ModemAir780::http(const char* method, const String& url, const String& body,
   if (!at("AT+HTTPINIT")) { failures_++; return -1; }
   at("AT+HTTPPARA=\"CID\",1");
   at(String("AT+HTTPPARA=\"URL\",\"") + url + "\"");
-  if (url.startsWith("https")) at("AT+HTTPSSL=1");
+  if (url.startsWith("https")) {
+    int h0 = url.indexOf("://") + 3, h1 = url.indexOf('/', h0);
+    configureSsl(url.substring(h0, h1 < 0 ? url.length() : h1));
+    at("AT+HTTPSSL=1");
+  }
   if (headerCount) {
     String ud;
     for (size_t i = 0; i < headerCount; i++) {
