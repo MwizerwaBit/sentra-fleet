@@ -77,14 +77,20 @@ int ModemAir780::readCsq() {
 
 bool ModemAir780::connect(const String& apn) {
   connected_ = simOk_ = regOk_ = false;
+  LOGI("MODEM", "starting (up to 3 min: power, SIM, network, data)");
   if (!powerOn()) { failures_++; return false; }
   at("ATE0");
   simOk_ = at("AT+CPIN?", "READY", 5000);
   if (!simOk_) { LOGE("MODEM", "SIM not ready"); failures_++; return false; }
+  LOGI("MODEM", "on, SIM ready, csq=%d, registering ...", readCsq());
   for (int i = 0; i < 30 && !regOk_; i++) {
     String r;
     at("AT+CEREG?", "OK", 2000, &r);
     regOk_ = r.indexOf(",1") >= 0 || r.indexOf(",5") >= 0;
+    if (!regOk_ && i % 5 == 4) {   // every ~20 s: show progress (CEREG 0,2 = searching, 0,3 = denied)
+      int p = r.indexOf("+CEREG:");
+      LOGI("MODEM", "still registering: %s csq=%d", p < 0 ? "no answer" : r.substring(p, p + 12).c_str(), readCsq());
+    }
     if (!regOk_) {
       uint32_t t0 = millis();
       while (millis() - t0 < 2000) { if (pump_) pump_(); delay(5); }
@@ -92,6 +98,7 @@ bool ModemAir780::connect(const String& apn) {
   }
   readCsq();
   if (!regOk_) { LOGE("MODEM", "not registered (csq %d)", csq_); failures_++; return false; }
+  LOGI("MODEM", "registered, opening data (APN '%s')", apn.c_str());
   at("AT+SAPBR=3,1,\"CONTYPE\",\"GPRS\"");
   if (apn.length()) at(String("AT+SAPBR=3,1,\"APN\",\"") + apn + "\"");
   at("AT+SAPBR=1,1", "OK", 30000);  // ERROR when already open: fine

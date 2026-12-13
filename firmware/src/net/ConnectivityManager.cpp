@@ -40,6 +40,7 @@ void ConnectivityManager::enter(NetState s) {
     delay(100);
     WiFi.mode(WIFI_STA);
     WiFi.begin(c.net.setupSsid.c_str(), c.net.setupPass.c_str());
+    LOGI("NET", "looking for setup hotspot '%s' for %us, then 4G", c.net.setupSsid.c_str(), (unsigned)c.net.setupWindowS);
     wifiStarted_ = true;
   }
   if (s == NetState::Cell) {
