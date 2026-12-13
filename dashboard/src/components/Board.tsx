@@ -2,7 +2,7 @@
  * Widget board: drag by the title bar, resize from the corner, collapse, remove, add from the catalogue.
  * Layout is saved per user in this browser. Styling: styles/board.css.
  */
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Responsive, WidthProvider, type Layout } from "react-grid-layout";
 import "react-grid-layout/css/styles.css";
 import "react-resizable/css/styles.css";
@@ -13,7 +13,7 @@ import { PlateTag } from "./ui";
 
 const Grid = WidthProvider(Responsive);
 const ROW = 40;
-const LAYOUT_VERSION = 3;   // bump when the default layout changes so old saved layouts are replaced
+const LAYOUT_VERSION = 4;   // bump when the default layout changes so old saved layouts are replaced
 
 interface Item { i: string; type: string; x: number; y: number; w: number; h: number; collapsed?: boolean }
 
@@ -32,7 +32,8 @@ const DEFAULT: Item[] = [
 function load(key: string): Item[] {
   try {
     const v = JSON.parse(localStorage.getItem(key) ?? "null");
-    if (Array.isArray(v) && v.every((x) => byType.has(x.type))) return v;
+    // A layout squeezed to phone width (every widget narrower than its minimum) is broken: use the default.
+    if (Array.isArray(v) && v.length && v.every((x) => byType.has(x.type)) && v.some((x) => x.w >= (byType.get(x.type)!.minW ?? 2))) return v;
   } catch { /* ignore */ }
   return DEFAULT;
 }
@@ -42,6 +43,10 @@ export function Board(props: WidgetProps & { editing: boolean }) {
   const [items, setItems] = useState<Item[]>(() => load(key));
   const [adding, setAdding] = useState(false);
   const [breakpoint, setBreakpoint] = useState("lg");
+  // The grid reports a breakpoint change and then, in the same call, the new layout: state would still hold the
+  // old breakpoint, so the phone layout would be saved over the desktop one. The ref is up to date at once.
+  const bp = useRef("lg");
+  const onBreakpoint = (b: string) => { bp.current = b; setBreakpoint(b); };
 
   useEffect(() => { try { localStorage.setItem(key, JSON.stringify(items)); } catch { /* ignore */ } }, [items, key]);
   useEffect(() => { if (!props.editing) setAdding(false); }, [props.editing]);
@@ -58,7 +63,7 @@ export function Board(props: WidgetProps & { editing: boolean }) {
     return { i: it.i, x: 0, y: i * 100, w: 1, h: it.collapsed ? 1 : d.hPhone ?? it.h, isResizable: false };
   }), [items]);
 
-  const onLayout = (l: Layout[]) => breakpoint !== "sm" && setItems((prev) => prev.map((it) => {
+  const onLayout = (l: Layout[]) => bp.current !== "sm" && setItems((prev) => prev.map((it) => {
     const n = l.find((x) => x.i === it.i);
     return n ? { ...it, x: n.x, y: n.y, w: n.w, h: it.collapsed ? it.h : n.h } : it;
   }));
@@ -95,7 +100,7 @@ export function Board(props: WidgetProps & { editing: boolean }) {
       )}
       <Grid
         layouts={{ lg: layout, md: layout, sm: phoneLayout }}
-        onBreakpointChange={setBreakpoint}
+        onBreakpointChange={onBreakpoint}
         breakpoints={{ lg: 1100, md: 760, sm: 0 }}
         cols={{ lg: 12, md: 12, sm: 1 }}
         rowHeight={ROW}
