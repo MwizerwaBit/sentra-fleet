@@ -80,7 +80,10 @@ bool ModemAir780::connect(const String& apn) {
   LOGI("MODEM", "starting (up to 3 min: power, SIM, network, data)");
   if (!powerOn()) { failures_++; return false; }
   at("ATE0");
-  simOk_ = at("AT+CPIN?", "READY", 5000);
+  for (int i = 0; i < 8 && !simOk_; i++) {   // the SIM needs a few seconds after the modem powers on
+    simOk_ = at("AT+CPIN?", "READY", 2000);
+    if (!simOk_) { uint32_t t0 = millis(); while (millis() - t0 < 1500) { if (pump_) pump_(); delay(5); } }
+  }
   if (!simOk_) { LOGE("MODEM", "SIM not ready"); failures_++; return false; }
   LOGI("MODEM", "on, SIM ready, csq=%d, registering ...", readCsq());
   for (int i = 0; i < 30 && !regOk_; i++) {
@@ -140,6 +143,22 @@ int ModemAir780::waitAny(std::initializer_list<const char*> okTokens, uint32_t t
 }
 
 // ============================================================================ TCP socket
+// SENTRA_MODEM_TRACE (bench "tls" test): log every send and read. Without it, only failures are logged.
+#ifdef SENTRA_MODEM_TRACE
+#define TRACE(...) LOGI("TCP", __VA_ARGS__)
+#else
+#define TRACE(...) do {} while (0)
+#endif
+
+static String printable(const String& s, size_t max = 60) {
+  String o;
+  for (size_t i = 0; i < s.length() && o.length() < max; i++) {
+    char c = s[i];
+    if (c == '\r') o += "\\r"; else if (c == '\n') o += "\\n"; else if (c >= 32 && c < 127) o += c; else o += '.';
+  }
+  return o;
+}
+
 bool ModemAir780::tcpOpen(const char* host, uint16_t port, uint32_t timeoutMs) {
   if (!connected_) return false;
   if (tcpOpen_) tcpClose();
@@ -148,18 +167,30 @@ bool ModemAir780::tcpOpen(const char* host, uint16_t port, uint32_t timeoutMs) {
     return false;
   }
   String r;
+  uint32_t t0 = millis();
   int k = waitAny({"CONNECT OK", "ALREADY CONNECT"}, timeoutMs, &r);
   tcpOpen_ = k >= 0;
-  if (!tcpOpen_) { r.trim(); LOGW("MODEM", "tcp %s:%u failed: %s", host, port, r.length() ? r.c_str() : "timeout"); }
+  if (!tcpOpen_) LOGW("MODEM", "tcp %s:%u failed: %s", host, port, r.length() ? printable(r).c_str() : "timeout");
+  else LOGI("MODEM", "tcp %s:%u open in %lu ms", host, port, (unsigned long)(millis() - t0));
   return tcpOpen_;
 }
 
 bool ModemAir780::tcpSend(const uint8_t* buf, size_t len) {
   while (len > 0 && tcpOpen_) {
     size_t n = len > 1460 ? 1460 : len;
-    if (!at(String("AT+CIPSEND=") + n, ">", 5000)) { tcpOpen_ = false; return false; }
+    String r;
+    if (!at(String("AT+CIPSEND=") + n, ">", 5000, &r)) {
+      LOGW("MODEM", "tcp send %u: no prompt: %s", (unsigned)n, printable(r).c_str());
+      tcpOpen_ = false;
+      return false;
+    }
     serial_.write(buf, n);
-    if (waitAny({"DATA ACCEPT", "SEND OK"}, 15000) < 0) { tcpOpen_ = false; return false; }
+    if (waitAny({"DATA ACCEPT", "SEND OK"}, 15000, &r) < 0) {
+      LOGW("MODEM", "tcp send %u failed: %s", (unsigned)n, r.length() ? printable(r).c_str() : "timeout");
+      tcpOpen_ = false;
+      return false;
+    }
+    TRACE("sent %u", (unsigned)n);
     buf += n;
     len -= n;
   }
@@ -169,16 +200,23 @@ bool ModemAir780::tcpSend(const uint8_t* buf, size_t len) {
 int ModemAir780::tcpRead(uint8_t* buf, size_t max) {
   if (!tcpOpen_) return -1;
   if (max > 1460) max = 1460;
-  while (serial_.available()) serial_.read();   // drop URCs such as "+CIPRXGET: 1"
+  String pending;   // expected: only "+CIPRXGET: 1" (data waiting) or "CLOSED"
+  while (serial_.available()) pending += (char)serial_.read();
+  if (pending.length()) {
+    TRACE("urc: %s", printable(pending).c_str());
+    if (pending.indexOf("+IPD") >= 0) LOGW("MODEM", "data pushed instead of held (CIPRXGET=1 not active): %s", printable(pending).c_str());
+  }
   serial_.print(String("AT+CIPRXGET=2,") + max + "\r\n");
   // "+CIPRXGET: 2,<read>,<left>\r\n<read bytes>\r\nOK"
   String head;
   if (waitAny({"CIPRXGET: 2,"}, 3000, &head) < 0) {
     // Some firmware answers ERROR when nothing is waiting: only a closed socket counts as closed.
-    String st;
+    String st, tail;
     at("AT+CIPSTATUS", "STATE:", 2000, &st);
-    waitFor("\n", 500, &st);
-    if (st.indexOf("CONNECT OK") >= 0) return 0;
+    waitFor("\n", 500, &tail);
+    st += tail;
+    if (st.indexOf("CONNECT OK") >= 0) { TRACE("read: %s (still open)", printable(head).c_str()); return 0; }
+    LOGW("MODEM", "tcp closed: read %s, %s", printable(head, 40).c_str(), printable(st, 60).c_str());
     tcpOpen_ = false;
     return -1;
   }
@@ -194,6 +232,7 @@ int ModemAir780::tcpRead(uint8_t* buf, size_t max) {
     if (got < n) delay(1);
   }
   waitFor("OK", 500, nullptr);
+  TRACE("read %d of %d", got, n);
   return got;
 }
 
