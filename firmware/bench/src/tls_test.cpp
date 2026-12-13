@@ -1,6 +1,7 @@
 // Bench test: HTTPS over 4G exactly as the firmware does it (modem TCP socket + TLS on the ESP32),
 // with a trace of every TCP send and read. No 2-minute WiFi window: starts at once.
-// Uses SENTRA_SERVER_URL from ../include/secrets.h. Type g + Enter to try again.
+// Uses SENTRA_SERVER_URL from ../include/secrets.h. Type g + Enter to send again: the second request reuses
+// the open connection ("TLS up" is not printed again and it takes well under a second).
 #include <Arduino.h>
 #include "board.h"
 #include "secrets.h"

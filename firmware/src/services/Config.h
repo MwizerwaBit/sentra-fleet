@@ -23,8 +23,11 @@ struct Config {
 
   struct Rate {
     uint16_t driveS = 15;
+    uint16_t fastS = 5;
     uint16_t stopS = 60;
-    uint16_t batchS = 60;
+    uint16_t batchS = 30;
+    uint16_t batchStopS = 120;
+    uint8_t turnDeg = 30;
     uint32_t sleepAfterS = 600;
   } rate;
 
