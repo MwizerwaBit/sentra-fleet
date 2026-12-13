@@ -102,23 +102,9 @@ bool ModemAir780::connect(const String& apn) {
   readCsq();
   if (!regOk_) { LOGE("MODEM", "not registered (csq %d)", csq_); failures_++; return false; }
   LOGI("MODEM", "registered, opening data (APN '%s')", apn.c_str());
-  // TCP/IP scene: single link, fast send (DATA ACCEPT), manual receive (CIPRXGET).
-  at("AT+CIPSHUT", "SHUT OK", 15000);
-  at("AT+CIPMUX=0");
-  at("AT+CIPQSEND=1");
-  at("AT+CIPRXGET=1");
-  at(apn.length() ? String("AT+CSTT=\"") + apn + "\"" : String("AT+CSTT"));
-  at("AT+CIICR", "OK", 60000);            // ERROR when the context is already active: fine
-  String ip;
-  at("AT+CIFSR", ".", 5000, &ip);
-  String tail;
-  waitFor("\n", 1000, &tail);
-  ip += tail;
-  ip.trim();
-  connected_ = ip.indexOf('.') > 0;
-  tcpOpen_ = false;
-  if (!connected_) failures_++;
-  LOGI("MODEM", "data %s csq=%d ip=%s", connected_ ? "UP" : "FAIL", csq_, connected_ ? ip.c_str() : "-");
+  apn_ = apn;
+  openScene();
+  LOGI("MODEM", "data %s csq=%d ip=%s", connected_ ? "UP" : "FAIL", csq_, connected_ ? ipAddr_.c_str() : "-");
   return connected_;
 }
 
@@ -142,6 +128,27 @@ int ModemAir780::waitAny(std::initializer_list<const char*> okTokens, uint32_t t
   return -1;
 }
 
+/** TCP/IP scene: single link, fast send (DATA ACCEPT), manual receive (CIPRXGET). Sets connected_. */
+bool ModemAir780::openScene() {
+  at("AT+CIPSHUT", "SHUT OK", 15000);
+  at("AT+CIPMUX=0");
+  at("AT+CIPQSEND=1");
+  at("AT+CIPRXGET=1");
+  at(apn_.length() ? String("AT+CSTT=\"") + apn_ + "\"" : String("AT+CSTT"));
+  at("AT+CIICR", "OK", 60000);            // ERROR when the context is already active: fine
+  String ip;
+  at("AT+CIFSR", ".", 5000, &ip);
+  String tail;
+  waitFor("\n", 1000, &tail);
+  ip += tail;
+  ip.trim();
+  connected_ = ip.indexOf('.') > 0;
+  tcpOpen_ = false;
+  if (!connected_) failures_++;
+  ipAddr_ = connected_ ? ip : String();
+  return connected_;
+}
+
 // ============================================================================ TCP socket
 // SENTRA_MODEM_TRACE (bench "tls" test): log every send and read. Without it, only failures are logged.
 #ifdef SENTRA_MODEM_TRACE
@@ -161,17 +168,25 @@ static String printable(const String& s, size_t max = 60) {
 
 bool ModemAir780::tcpOpen(const char* host, uint16_t port, uint32_t timeoutMs) {
   if (!connected_) return false;
-  if (tcpOpen_) tcpClose();
-  if (!at(String("AT+CIPSTART=\"TCP\",\"") + host + "\"," + port, "OK", 5000)) {
-    LOGW("MODEM", "CIPSTART refused");
-    return false;
+  // A link the server closed stays in "TCP CLOSED" and refuses CIPSTART: close it first (ERROR if none: fine).
+  at("AT+CIPCLOSE=1", "OK", 2000);
+  tcpOpen_ = false;
+  for (int attempt = 0; attempt < 2 && !tcpOpen_; attempt++) {
+    if (attempt == 1) {
+      LOGI("MODEM", "re-opening the data scene and trying again");
+      if (!openScene()) return false;
+    }
+    String r;
+    uint32_t t0 = millis();
+    if (!at(String("AT+CIPSTART=\"TCP\",\"") + host + "\"," + port, "OK", 5000, &r)) {
+      LOGW("MODEM", "CIPSTART refused: %s", printable(r).c_str());
+      continue;
+    }
+    int k = waitAny({"CONNECT OK", "ALREADY CONNECT"}, timeoutMs, &r);
+    tcpOpen_ = k >= 0;
+    if (!tcpOpen_) LOGW("MODEM", "tcp %s:%u failed: %s", host, port, r.length() ? printable(r).c_str() : "timeout");
+    else LOGI("MODEM", "tcp %s:%u open in %lu ms", host, port, (unsigned long)(millis() - t0));
   }
-  String r;
-  uint32_t t0 = millis();
-  int k = waitAny({"CONNECT OK", "ALREADY CONNECT"}, timeoutMs, &r);
-  tcpOpen_ = k >= 0;
-  if (!tcpOpen_) LOGW("MODEM", "tcp %s:%u failed: %s", host, port, r.length() ? printable(r).c_str() : "timeout");
-  else LOGI("MODEM", "tcp %s:%u open in %lu ms", host, port, (unsigned long)(millis() - t0));
   return tcpOpen_;
 }
 
@@ -185,7 +200,9 @@ bool ModemAir780::tcpSend(const uint8_t* buf, size_t len) {
       return false;
     }
     serial_.write(buf, n);
-    if (waitAny({"DATA ACCEPT", "SEND OK"}, 15000, &r) < 0) {
+    int sent = waitAny({"DATA ACCEPT", "SEND OK"}, 15000, &r);
+    waitFor("\n", 200, nullptr);   // rest of the line (":<length>")
+    if (sent < 0) {
       LOGW("MODEM", "tcp send %u failed: %s", (unsigned)n, r.length() ? printable(r).c_str() : "timeout");
       tcpOpen_ = false;
       return false;
@@ -203,7 +220,9 @@ int ModemAir780::tcpRead(uint8_t* buf, size_t max) {
   String pending;   // expected: only "+CIPRXGET: 1" (data waiting) or "CLOSED"
   while (serial_.available()) pending += (char)serial_.read();
   if (pending.length()) {
-    TRACE("urc: %s", printable(pending).c_str());
+    String shown = pending;
+    shown.trim();
+    if (shown.length()) TRACE("urc: %s", printable(shown).c_str());
     if (pending.indexOf("+IPD") >= 0) LOGW("MODEM", "data pushed instead of held (CIPRXGET=1 not active): %s", printable(pending).c_str());
   }
   serial_.print(String("AT+CIPRXGET=2,") + max + "\r\n");
