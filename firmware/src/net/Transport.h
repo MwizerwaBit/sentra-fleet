@@ -3,6 +3,11 @@
 #include <Arduino.h>
 #include "../hal/ModemAir780.h"
 
+struct HttpHeader {
+  const char* name;
+  String value;
+};
+
 class ITransport {
  public:
   virtual ~ITransport() = default;
@@ -13,15 +18,14 @@ class ITransport {
                       const HttpHeader* headers, size_t n, String* response) = 0;
 };
 
+/** 4G: HTTPS made on the ESP32 (mbedTLS, with SNI) over the modem's TCP socket. */
 class CellTransport : public ITransport {
  public:
   explicit CellTransport(ModemAir780& m) : modem_(m) {}
   const char* name() const override { return "cell"; }
   bool up() override { return modem_.isConnected(); }
   int request(const char* method, const String& url, const String& body,
-              const HttpHeader* headers, size_t n, String* response) override {
-    return modem_.http(method, url, body, headers, n, response);
-  }
+              const HttpHeader* headers, size_t n, String* response) override;
  private:
   ModemAir780& modem_;
 };

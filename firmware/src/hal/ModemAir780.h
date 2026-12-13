@@ -1,16 +1,12 @@
 // Air780 (LTE Cat.1) driver over AT commands on UART2.
 // All waits call the "pump" callback so GPS, buttons and LEDs keep running.
 //
-// HTTP uses the SIMCom-compatible command set (AT+SAPBR / AT+HTTP*) of the Luat AT firmware.
-// VERIFY on hardware: AT+HTTPSSL for HTTPS and AT+HTTPPARA="USERDATA" for headers.
+// The modem only carries a raw TCP socket (AT+CIPSTART / CIPSEND / CIPRXGET, single link, manual receive).
+// TLS runs on the ESP32 (net/CellTransport): the modem's own HTTPS sends no server name (SNI), and
+// Cloudflare refuses such handshakes (+HTTPACTION status 605, tested on AirM2M_780EX_V1179).
 #pragma once
 #include <Arduino.h>
 #include <functional>
-
-struct HttpHeader {
-  const char* name;
-  String value;
-};
 
 class ModemAir780 {
  public:
@@ -24,14 +20,19 @@ class ModemAir780 {
   bool powerOn();
   void powerOff();
 
-  /** SIM ready, registered, data bearer open. Blocks up to ~90 s (pumping). */
+  /** SIM ready, registered, data bearer open. Blocks up to ~3 min (pumping). */
   bool connect(const String& apn);
   bool isConnected() const { return connected_; }
-  void markDown() { connected_ = false; }
+  void markDown() { connected_ = false; tcpOpen_ = false; }
 
-  /** HTTP(S) request. Returns HTTP status or -1. */
-  int http(const char* method, const String& url, const String& body,
-           const HttpHeader* headers, size_t headerCount, String* response, uint32_t timeoutMs = 45000);
+  // ---- one TCP socket (single link)
+  bool tcpOpen(const char* host, uint16_t port, uint32_t timeoutMs = 30000);
+  /** Sends all bytes (in 1460-byte pieces). False = socket closed or error. */
+  bool tcpSend(const uint8_t* buf, size_t len);
+  /** Reads what has arrived, up to max (1460). 0 = nothing yet, -1 = socket closed or error. */
+  int tcpRead(uint8_t* buf, size_t max);
+  void tcpClose();
+  bool tcpIsOpen() const { return tcpOpen_; }
 
   // Health
   bool simReady() const { return simOk_; }
@@ -43,14 +44,14 @@ class ModemAir780 {
  private:
   bool at(const String& cmd, const char* expect = "OK", uint32_t timeoutMs = 3000, String* out = nullptr);
   bool waitFor(const char* token, uint32_t timeoutMs, String* out);
+  /** Waits for one of okTokens; stops early on "ERROR", "FAIL" or "CLOSED". Returns the index found, or -1. */
+  int waitAny(std::initializer_list<const char*> okTokens, uint32_t timeoutMs, String* out = nullptr);
   void pressPowerKey(uint32_t ms);
 
   HardwareSerial serial_{2};
   int pwrKey_ = -1;
   Pump pump_;
-  bool connected_ = false, simOk_ = false, regOk_ = false;
-  String sslHost_;                       // host the HTTPS settings were made for ("" = not yet)
-  void configureSsl(const String& host);
+  bool connected_ = false, simOk_ = false, regOk_ = false, tcpOpen_ = false;
   int csq_ = 99;
   uint16_t failures_ = 0;
 };

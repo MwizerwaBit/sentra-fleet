@@ -99,97 +99,105 @@ bool ModemAir780::connect(const String& apn) {
   readCsq();
   if (!regOk_) { LOGE("MODEM", "not registered (csq %d)", csq_); failures_++; return false; }
   LOGI("MODEM", "registered, opening data (APN '%s')", apn.c_str());
-  at("AT+SAPBR=3,1,\"CONTYPE\",\"GPRS\"");
-  if (apn.length()) at(String("AT+SAPBR=3,1,\"APN\",\"") + apn + "\"");
-  at("AT+SAPBR=1,1", "OK", 30000);  // ERROR when already open: fine
-  String r;
-  at("AT+SAPBR=2,1", "OK", 5000, &r);
-  connected_ = r.indexOf("+SAPBR: 1,1") >= 0;
-  sslHost_ = "";
+  // TCP/IP scene: single link, fast send (DATA ACCEPT), manual receive (CIPRXGET).
+  at("AT+CIPSHUT", "SHUT OK", 15000);
+  at("AT+CIPMUX=0");
+  at("AT+CIPQSEND=1");
+  at("AT+CIPRXGET=1");
+  at(apn.length() ? String("AT+CSTT=\"") + apn + "\"" : String("AT+CSTT"));
+  at("AT+CIICR", "OK", 60000);            // ERROR when the context is already active: fine
+  String ip;
+  at("AT+CIFSR", ".", 5000, &ip);
+  String tail;
+  waitFor("\n", 1000, &tail);
+  ip += tail;
+  ip.trim();
+  connected_ = ip.indexOf('.') > 0;
+  tcpOpen_ = false;
   if (!connected_) failures_++;
-  LOGI("MODEM", "data %s csq=%d", connected_ ? "UP" : "FAIL", csq_);
+  LOGI("MODEM", "data %s csq=%d ip=%s", connected_ ? "UP" : "FAIL", csq_, connected_ ? ip.c_str() : "-");
   return connected_;
 }
 
-/**
- * HTTPS settings for the modem's HTTP stack (SSL context 153). Without them the module offers old TLS and no
- * server name, and Cloudflare closes the handshake: +HTTPACTION status 605 "SSL failed to establish channel".
- * TLS 1.2, no certificate check (the module has no clock or CA store; the token authenticates the box),
- * server name = host for SNI.
- */
-void ModemAir780::configureSsl(const String& host) {
-  if (sslHost_ == host) return;
-  const String cmds[] = {
-    "AT+SSLCFG=\"sslversion\",153,3",
-    "AT+SSLCFG=\"seclevel\",153,0",
-    "AT+SSLCFG=\"ciphersuite\",153,0XFFFF",
-    "AT+SSLCFG=\"ignorelocaltime\",153,1",
-    "AT+SSLCFG=\"negotiatetimeout\",153,60",
-    String("AT+SSLCFG=\"hostname\",153,\"") + host + "\"",
-  };
-  bool allOk = true;
-  for (const String& c : cmds) {
-    String r;
-    if (!at(c, "OK", 2000, &r)) { allOk = false; r.trim(); LOGW("MODEM", "%s -> %s", c.c_str(), r.length() ? r.c_str() : "no answer"); }
+int ModemAir780::waitAny(std::initializer_list<const char*> okTokens, uint32_t timeoutMs, String* out) {
+  String buf;
+  uint32_t t0 = millis();
+  while (millis() - t0 < timeoutMs) {
+    while (serial_.available()) {
+      buf += (char)serial_.read();
+      int i = 0;
+      for (const char* t : okTokens) {
+        if (buf.indexOf(t) >= 0) { if (out) *out = buf; return i; }
+        i++;
+      }
+      if (buf.indexOf("ERROR") >= 0 || buf.indexOf("FAIL") >= 0 || buf.indexOf("CLOSED") >= 0) { if (out) *out = buf; return -1; }
+    }
+    if (pump_) pump_();
+    delay(1);
   }
-  LOGI("MODEM", "HTTPS settings for %s %s", host.c_str(), allOk ? "OK" : "(some refused, see above)");
-  sslHost_ = host;
+  if (out) *out = buf;
+  return -1;
 }
 
-int ModemAir780::http(const char* method, const String& url, const String& body,
-                      const HttpHeader* headers, size_t headerCount, String* response, uint32_t timeoutMs) {
-  if (!connected_) return -1;
-  at("AT+HTTPTERM", "OK", 1500);
-  if (!at("AT+HTTPINIT")) { failures_++; return -1; }
-  at("AT+HTTPPARA=\"CID\",1");
-  at(String("AT+HTTPPARA=\"URL\",\"") + url + "\"");
-  if (url.startsWith("https")) {
-    int h0 = url.indexOf("://") + 3, h1 = url.indexOf('/', h0);
-    configureSsl(url.substring(h0, h1 < 0 ? url.length() : h1));
-    at("AT+HTTPSSL=1");
-  }
-  if (headerCount) {
-    String ud;
-    for (size_t i = 0; i < headerCount; i++) {
-      if (i) ud += "\\r\\n";
-      ud += headers[i].name; ud += ": "; ud += headers[i].value;
-    }
-    at(String("AT+HTTPPARA=\"USERDATA\",\"") + ud + "\"");
-  }
-  bool post = strcmp(method, "POST") == 0;
-  if (post) {
-    at("AT+HTTPPARA=\"CONTENT\",\"application/json\"");
-    if (!at(String("AT+HTTPDATA=") + body.length() + ",10000", "DOWNLOAD", 5000)) { at("AT+HTTPTERM"); failures_++; return -1; }
-    serial_.print(body);
-    if (!waitFor("OK", 10000, nullptr)) { at("AT+HTTPTERM"); failures_++; return -1; }
+// ============================================================================ TCP socket
+bool ModemAir780::tcpOpen(const char* host, uint16_t port, uint32_t timeoutMs) {
+  if (!connected_) return false;
+  if (tcpOpen_) tcpClose();
+  if (!at(String("AT+CIPSTART=\"TCP\",\"") + host + "\"," + port, "OK", 5000)) {
+    LOGW("MODEM", "CIPSTART refused");
+    return false;
   }
   String r;
-  int status = -1, len = 0;
-  if (at(String("AT+HTTPACTION=") + (post ? "1" : "0"), "OK", 5000) && waitFor("+HTTPACTION:", timeoutMs, &r)) {
-    // waitFor stops right after the token: read the rest of the line "<method>,<status>,<length>".
-    String tail;
-    waitFor("\n", 3000, &tail);
-    r += tail;
-    int p = r.indexOf("+HTTPACTION:");
-    int c1 = r.indexOf(',', p);
-    int c2 = r.indexOf(',', c1 + 1);
-    status = r.substring(c1 + 1, c2).toInt();
-    len = r.substring(c2 + 1).toInt();
+  int k = waitAny({"CONNECT OK", "ALREADY CONNECT"}, timeoutMs, &r);
+  tcpOpen_ = k >= 0;
+  if (!tcpOpen_) { r.trim(); LOGW("MODEM", "tcp %s:%u failed: %s", host, port, r.length() ? r.c_str() : "timeout"); }
+  return tcpOpen_;
+}
+
+bool ModemAir780::tcpSend(const uint8_t* buf, size_t len) {
+  while (len > 0 && tcpOpen_) {
+    size_t n = len > 1460 ? 1460 : len;
+    if (!at(String("AT+CIPSEND=") + n, ">", 5000)) { tcpOpen_ = false; return false; }
+    serial_.write(buf, n);
+    if (waitAny({"DATA ACCEPT", "SEND OK"}, 15000) < 0) { tcpOpen_ = false; return false; }
+    buf += n;
+    len -= n;
   }
-  if (response && status > 0 && len > 0 && len < 16384) {
-    String rr;
-    if (at("AT+HTTPREAD", "OK", 8000, &rr)) {
-      int h = rr.indexOf("+HTTPREAD:");
-      int nl = rr.indexOf('\n', h);
-      int end = rr.lastIndexOf("\r\nOK");
-      if (h >= 0 && nl > 0 && end > nl) *response = rr.substring(nl + 1, end);
-    }
+  return tcpOpen_;
+}
+
+int ModemAir780::tcpRead(uint8_t* buf, size_t max) {
+  if (!tcpOpen_) return -1;
+  if (max > 1460) max = 1460;
+  while (serial_.available()) serial_.read();   // drop URCs such as "+CIPRXGET: 1"
+  serial_.print(String("AT+CIPRXGET=2,") + max + "\r\n");
+  // "+CIPRXGET: 2,<read>,<left>\r\n<read bytes>\r\nOK"
+  String head;
+  if (waitAny({"CIPRXGET: 2,"}, 3000, &head) < 0) {
+    // Some firmware answers ERROR when nothing is waiting: only a closed socket counts as closed.
+    String st;
+    at("AT+CIPSTATUS", "STATE:", 2000, &st);
+    waitFor("\n", 500, &st);
+    if (st.indexOf("CONNECT OK") >= 0) return 0;
+    tcpOpen_ = false;
+    return -1;
   }
-  at("AT+HTTPTERM");
-  if (status <= 0) {
-    failures_++;
-    r.trim();
-    LOGW("MODEM", "http %s failed: %s", method, r.length() ? r.c_str() : "no +HTTPACTION");
-  } else failures_ = 0;
-  return status;
+  String nums;
+  if (!waitFor("\n", 1000, &nums)) return 0;
+  int n = nums.toInt();
+  if (n <= 0) { waitFor("OK", 500, nullptr); return 0; }
+  if ((size_t)n > max) n = max;
+  int got = 0;
+  uint32_t t0 = millis();
+  while (got < n && millis() - t0 < 3000) {
+    while (serial_.available() && got < n) buf[got++] = (uint8_t)serial_.read();
+    if (got < n) delay(1);
+  }
+  waitFor("OK", 500, nullptr);
+  return got;
+}
+
+void ModemAir780::tcpClose() {
+  if (tcpOpen_) at("AT+CIPCLOSE=1", "CLOSE OK", 3000);
+  tcpOpen_ = false;
 }
