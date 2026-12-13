@@ -45,9 +45,10 @@ module.exports = {
       ["B-16", "Minute records while parked", "Parked 30 min", "30 `prk` records, 3 uploads, no gap in the fuel chart", "FR-20"],
       ["B-17", "Parked fuel loss", "Parked: change potentiometer by > 150 mV", "`fuel_jump` with `parked: 1` within 2 min; box stays awake 10 min", "FR-04"],
       ["B-18", "Moved while parked", "Parked: carry the box (GPS antenna) > 100 m", "`move_no_ign` at the next position check (≤ 5 min)", "FR-20"],
-      ["B-18", "Low voltage", "Lower supply to 11.3 V for 2 min", "`low_volt` event once; red fast blink", "FR-07"],
-      ["B-19", "OTA", "On WiFi, send `ota` with a new build", "`ota_ok`, new version shown; with a bad image: rollback and `ota_fail`", "FR-17"],
-      ["B-20", "OBD-II", "CAN simulator or OBD car, fuel source = OBD", "Per-mille fuel values; `obd_none` when CAN is unplugged", "FR-02"],
+      ["B-19", "Low voltage", "Lower supply to 11.3 V for 2 min", "`low_volt` event once; red fast blink", "FR-07"],
+      ["B-20", "OTA", "On WiFi, send `ota` with a new build", "`ota_ok`, new version shown; with a bad image: rollback and `ota_fail`", "FR-17"],
+      ["B-21", "OBD-II", "CAN simulator or OBD car, fuel source = OBD", "Per-mille fuel values; `obd_none` when CAN is unplugged", "FR-02"],
+      ["B-22", "Live charts", "Change fuel, then open the Fuel chart within 2 min", "Chart's last point matches the fuel tile; events and route show the change too (no 15-min wait)", "FR-33"],
     ], [7, 14, 27, 42, 10]],
     ["h1", "4. Power tests"],
     ["table", ["ID", "Test", "Method", "Pass when"], [
@@ -81,7 +82,7 @@ module.exports = {
     ["h1", "7. Exit criteria for the field test"],
     ["numbers", [
       "All automated tests pass on the release commit.",
-      "All bench tests B-01 to B-18 pass (B-19 OTA and B-20 OBD may be deferred with a note).",
+      "All bench tests B-01 to B-22 pass (B-20 OTA and B-21 OBD may be deferred with a note).",
       "PWR-03 and PWR-04 measured and SF-DOC-06 updated with real values.",
       "V-01 to V-08 pass on the Prado; V-02 calibration stored in the cloud.",
       "Open security items T-02, T-03 and T-06 (SF-DOC-19) have a fix scheduled before the fleet pilot.",

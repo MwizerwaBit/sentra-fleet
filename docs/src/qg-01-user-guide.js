@@ -46,9 +46,9 @@ module.exports = {
     ["h", "Nothing to do"],
     ["steps", [
       "**Start the vehicle.** The box wakes up by itself within 2 seconds.",
-      "**Drive as normal.** The box records every 15 seconds and sends data every minute.",
+      "**Drive as normal.** The box records every 5–15 seconds (faster at higher speed) and sends data every 30 seconds. Charts update within a minute.",
       "**Park and switch off.** After 10 minutes the box goes to sleep to protect the battery.",
-      "**While parked**, it still checks the fuel every minute and the position every 5 minutes, and sends at once if fuel is taken or the car moves.",
+      "**While parked**, it still checks the fuel every minute and the position every 5 minutes, and sends at once if fuel is taken or the car moves. The event shows the time to the minute.",
     ]],
     ["tip", "Refuelling? Just refuel. The box notices the fuel going up and records it."],
 

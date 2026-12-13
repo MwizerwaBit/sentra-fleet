@@ -164,7 +164,7 @@ module.exports = {
       ["POST /api/auth/login", "–", "Email + password → JWT (12 h)"],
       ["GET /api/me · /api/meta", "any", "Current user · server facts (map-data credit)"],
       ["GET /api/devices · /api/live (WS)", "viewer+", "Fleet list with live state · live updates"],
-      ["GET /api/devices/:id · /history · /events · /outages", "viewer+", "Detail, history (auto downsampled), events, offline periods"],
+      ["GET /api/devices/:id · /history · /events · /outages", "viewer+", "Detail, history (auto downsampled), events, offline periods; history, route and events include rows not yet written to Postgres"],
       ["POST /api/devices/:id/commands", "operator+", "Queue a command"],
       ["PUT /api/devices/:id/calibration · PATCH /api/devices/:id", "operator+", "Fuel table · plate number and name (plate is normalised, e.g. RAD 123 A, and must be unique)"],
       ["PUT /api/devices/:id/config", "admin", "Change settings (cfgv + 1)"],
