@@ -136,7 +136,10 @@ int ModemAir780::http(const char* method, const String& url, const String& body,
   String r;
   int status = -1, len = 0;
   if (at(String("AT+HTTPACTION=") + (post ? "1" : "0"), "OK", 5000) && waitFor("+HTTPACTION:", timeoutMs, &r)) {
-    waitFor("\n", 300, nullptr);
+    // waitFor stops right after the token: read the rest of the line "<method>,<status>,<length>".
+    String tail;
+    waitFor("\n", 3000, &tail);
+    r += tail;
     int p = r.indexOf("+HTTPACTION:");
     int c1 = r.indexOf(',', p);
     int c2 = r.indexOf(',', c1 + 1);
@@ -153,6 +156,10 @@ int ModemAir780::http(const char* method, const String& url, const String& body,
     }
   }
   at("AT+HTTPTERM");
-  if (status <= 0) failures_++; else failures_ = 0;
+  if (status <= 0) {
+    failures_++;
+    r.trim();
+    LOGW("MODEM", "http %s failed: %s", method, r.length() ? r.c_str() : "no +HTTPACTION");
+  } else failures_ = 0;
   return status;
 }
