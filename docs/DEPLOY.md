@@ -150,6 +150,21 @@ Vehicle page → **Calibration**: start nearly empty; after each fuel step (e.g.
 
 ---
 
+## Alternative: deploy from GitHub (Cloudflare builds on every push)
+
+Instead of `npm run deploy` / `pages deploy` from your laptop, Cloudflare can build from the repo. Do steps 1–5 first (database, Hyperdrive, secrets), then:
+
+1. **Commit the Hyperdrive id**: put the id from step 4 in `cloud/wrangler.toml` on `main` (it is not a secret).
+2. **API** — Workers & Pages → Create → **Import a repository** → `sentra-fleet`. Project name **`sentra-api`** (must match `name` in `wrangler.toml`).
+   - **Root directory: `cloud`** ← without it the build fails with *"detection logic has been run in the root of a workspace"*.
+   - Build command: *(empty)* · Deploy command: `npx wrangler deploy`.
+3. **Dashboard** — Workers & Pages → Create → **Pages** → Import `sentra-fleet`:
+   - Root directory: `dashboard` · Build command: `npm run build` · Output directory: `dist`.
+   - Environment variable: `VITE_API_URL` = your API address.
+4. Then step 7 (CORS) — commit `CORS_ORIGIN`, the push redeploys.
+
+---
+
 ## Updating later
 
 | What changed | Run | Time |
