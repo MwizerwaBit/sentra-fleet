@@ -43,9 +43,11 @@ void ModemAir780::pressPowerKey(uint32_t ms) {
   digitalWrite(pwrKey_, LOW);
 }
 
+/** Answers "AT" within ~6 s. A module that is still starting needs a few seconds: pressing the power key
+ *  during that time would switch it OFF again. */
 bool ModemAir780::alive() {
-  for (int i = 0; i < 3; i++) {
-    if (at("AT", "OK", 600)) return true;
+  for (int i = 0; i < 6; i++) {
+    if (at("AT", "OK", 1000)) return true;
   }
   return false;
 }
@@ -55,7 +57,7 @@ bool ModemAir780::powerOn() {
   LOGI("MODEM", "silent -> power key");
   pressPowerKey(1200);
   uint32_t t0 = millis();
-  while (millis() - t0 < 8000) {
+  while (millis() - t0 < 15000) {   // start-up takes up to ~10 s
     if (at("AT", "OK", 500)) { at("ATE0"); return true; }
   }
   LOGE("MODEM", "no answer after power key");

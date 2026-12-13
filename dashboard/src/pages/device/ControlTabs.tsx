@@ -45,9 +45,12 @@ export function AccessTab({ d, me, reload }: { d: DeviceDetail; me: Me; reload: 
     <Panel title="Access" icon="key">
       <p className="help">Status <Chip tone={statusTone}>{d.status}</Chip> · access token {d.hasToken ? "issued" : "not issued"} (only a fingerprint of it is stored).</p>
       <div className="action-list">
+        {d.status === "approved" && !d.hasToken && (
+          <div className="action-row"><Chip tone="info">Approved</Chip><span className="help">Waiting for the box to collect its access (within a minute).</span></div>
+        )}
         {d.status !== "approved" && (
           <div className="action-row"><button className="btn" onClick={() => act(() => api.approve(d.id), "Approved.")}>Approve box</button>
-            <span className="help">The box receives its access at its next attempt (within 5 minutes).</span></div>
+            <span className="help">The box receives its access at its next attempt (within a minute).</span></div>
         )}
         <div className="action-row"><button className="btn ghost" onClick={() => act(() => api.revoke(d.id), "Access token revoked.", "Revoke the token? The box will ask for a new one.")}>Revoke token</button>
           <span className="help">Use if a box or its SIM card is stolen, then reject it.</span></div>

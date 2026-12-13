@@ -40,18 +40,20 @@ int CellTransport::request(const char* method, const String& url, const String& 
   }
 
   http::Response res;
+  size_t got = 0;
   uint8_t buf[512];
   uint32_t last = millis();
   while (!res.done() && !res.bad() && millis() - last < 30000) {
     int k = c.available() > 0 ? c.read(buf, sizeof buf) : 0;
-    if (k > 0) { res.feed((const char*)buf, k); last = millis(); continue; }
+    if (k > 0) { res.feed((const char*)buf, k); got += k; last = millis(); continue; }
     if (!c.connected()) { res.closed(); break; }
     delay(5);
   }
   c.stop();
   modem_.tcpClose();
   if (!res.done()) {
-    LOGW("CELL", "no complete answer (status %d)", res.status());
+    LOGW("CELL", "no complete answer: %u bytes in %lu ms, status %d, socket %s", (unsigned)got,
+         (unsigned long)(millis() - t0), res.status(), modem_.tcpIsOpen() ? "open" : "closed");
     return -1;
   }
   if (response) *response = res.body().c_str();

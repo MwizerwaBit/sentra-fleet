@@ -84,7 +84,7 @@ export function createApp(resolve: (c: Context<Env>) => Deps | Promise<Deps>) {
     const req = await json(c, RegisterRequest);
     const d = await deps(c).store.upsertPending(req.dev, req.fw, req.hw);
     if (d.status === "rejected") return c.json({ state: "rejected" }, 403);
-    if (d.status === "pending") return c.json({ state: "pending", retry: 300 }, 202);
+    if (d.status === "pending") return c.json({ state: "pending", retry: 60 }, 202);   // box connects within a minute of approval
     // Approved: issue a fresh token (old one stops working). Only the hash is stored.
     const token = `${d.id}.${randomToken()}`;
     const hash = await sha256(token);
@@ -163,7 +163,7 @@ export function createApp(resolve: (c: Context<Env>) => Deps | Promise<Deps>) {
       const s = states[i];
       return {
         place: names[i],
-        id: d.id, name: d.name, plate: d.plate, status: d.status, fw: d.fw, hw: d.hw, lastSeen: s ? new Date(s.at).toISOString() : d.lastSeen,
+        id: d.id, name: d.name, plate: d.plate, status: d.status, hasToken: !!d.tokenHash, fw: d.fw, hw: d.hw, lastSeen: s ? new Date(s.at).toISOString() : d.lastSeen,
         live: s ? withLitres(s, d.calibration) : null, calibration: d.calibration, cfgv: d.config.cfgv,
         silentReason: d.status === "approved" ? silentNowReason(s ?? null, d.config.park?.upload_s ?? 600) : null,
       };

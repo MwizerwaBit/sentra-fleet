@@ -9,6 +9,8 @@ export interface WidgetProps {
   me: Me;
   /** Open the vehicle page (settings, calibration, commands). */
   openDevice: (id: string) => void;
+  /** Load the fleet list again now (after approve, rename, …) instead of at the next refresh. */
+  reload: () => void;
   /** A moment picked on a chart or on the route trail; the other widgets show the same moment. */
   focus: Focus | null;
   setFocus: (f: Focus | null) => void;
