@@ -15,6 +15,7 @@ import { deviceFromToken } from "./domain/ingest";
 import { canSeeDevice } from "./domain/rbac";
 import { rawToLitres } from "./domain/fuel";
 import { buildTrack, lateAfterS } from "./domain/track";
+import { mergeEvents, mergeHistory, type HistoryRow } from "./domain/unsaved";
 import { buildOutages, silentNowReason } from "./domain/outages";
 import { normalizePlate } from "./domain/plate";
 import { PlaceService } from "./domain/places";
@@ -142,6 +143,11 @@ export function createApp(resolve: (c: Context<Env>) => Deps | Promise<Deps>) {
   const visible = (c: Context<Env>, dev: string) => {
     if (!canSeeDevice(user(c), dev)) throw new HTTPException(404, { message: "no such device" });
   };
+  /** Saved history + what the vehicle's hub has not written to the database yet: charts are live. */
+  const historyNow = async (c: Context<Env>, dev: string, from: Date, to: Date, step: number) => {
+    const [saved, unsaved] = await Promise.all([deps(c).store.history(dev, from, to, step), deps(c).hub.unsaved(dev)]);
+    return mergeHistory(saved as unknown as HistoryRow[], unsaved.records, from, to, step);
+  };
   const mustGet = async (c: Context<Env>, dev: string) => {
     visible(c, dev);
     const d = await deps(c).store.get(dev);
@@ -195,7 +201,7 @@ export function createApp(resolve: (c: Context<Env>) => Deps | Promise<Deps>) {
     const span = (q.to.getTime() - q.from.getTime()) / 1000;
     if (span <= 0 || span > 92 * 86400) throw new HTTPException(400, { message: "range must be 1 s – 92 days" });
     const step = q.step ?? (span <= 6 * 3600 ? 0 : Math.ceil(span / 2000));
-    const rows = await deps(c).store.history(d.id, q.from, q.to, step);
+    const rows = await historyNow(c, d.id, q.from, q.to, step);
     return c.json({ step, rows: rows.map((r: any) => ({
       ...r, litres: rawToLitres(r.fuel_filt ?? r.fuel_raw, d.calibration), late: (r.delay_s ?? 0) > lateAfterS(d.config, r.ign),
     })) });
@@ -207,7 +213,7 @@ export function createApp(resolve: (c: Context<Env>) => Deps | Promise<Deps>) {
     const q = z.object({ from: z.coerce.date(), to: z.coerce.date().default(() => new Date()) }).parse(c.req.query());
     const span = (q.to.getTime() - q.from.getTime()) / 1000;
     if (span <= 0 || span > 31 * 86400) throw new HTTPException(400, { message: "range must be 1 s – 31 days" });
-    const rows = await deps(c).store.history(d.id, q.from, q.to, span <= 2 * 86400 ? 0 : Math.ceil(span / 4000));
+    const rows = await historyNow(c, d.id, q.from, q.to, span <= 2 * 86400 ? 0 : Math.ceil(span / 4000));
     return c.json(buildTrack(rows as any, d.config, (raw) => rawToLitres(raw, d.calibration)));
   });
 
@@ -221,7 +227,8 @@ export function createApp(resolve: (c: Context<Env>) => Deps | Promise<Deps>) {
   authed.get("/devices/:id/events", requirePermission("fleet.view"), async (c) => {
     const d = await mustGet(c, c.req.param("id"));
     const q = z.object({ from: z.coerce.date(), to: z.coerce.date().default(() => new Date()) }).parse(c.req.query());
-    const events = await deps(c).store.events(d.id, q.from, q.to);
+    const [saved, unsaved] = await Promise.all([deps(c).store.events(d.id, q.from, q.to), deps(c).hub.unsaved(d.id)]);
+    const events = mergeEvents(saved, unsaved.events, q.from, q.to);
     const at = await deps(c).store.positionsAt(d.id, events.map((e) => new Date(e.ts)));
     const names = await places(c).names(at);
     return c.json(events.map((e, i) => ({ ...e, place: names[i] })));

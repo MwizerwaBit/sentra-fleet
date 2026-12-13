@@ -60,6 +60,10 @@ export class MemoryLiveHub implements LiveHub {
   }
 
   /** Write buffered rows (call on a timer). */
+  async unsaved(dev: string): Promise<{ records: TelemetryRow[]; events: EventRow[] }> {
+    return { records: this.recs.filter((r) => r.dev === dev), events: this.evs.filter((e) => e.dev === dev) };
+  }
+
   async flush() {
     if (!this.store || (!this.recs.length && !this.evs.length)) return;
     const r = this.recs.splice(0), e = this.evs.splice(0);
