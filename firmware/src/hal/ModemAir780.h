@@ -49,6 +49,8 @@ class ModemAir780 {
   int pwrKey_ = -1;
   Pump pump_;
   bool connected_ = false, simOk_ = false, regOk_ = false;
+  String sslHost_;                       // host the HTTPS settings were made for ("" = not yet)
+  void configureSsl(const String& host);
   int csq_ = 99;
   uint16_t failures_ = 0;
 };
