@@ -109,6 +109,8 @@ export interface LiveHub {
   provision(dev: string, p: { tokenHash?: string | null; config?: DeviceConfig }): Promise<void>;
   queueCommand(dev: string, cmd: Command): Promise<void>;
   fleetSnapshot(): Promise<LiveSummary[]>;
+  /** Records and events received but not written to the database yet (at most FLUSH_SECONDS old). */
+  unsaved(dev: string): Promise<{ records: TelemetryRow[]; events: EventRow[] }>;
 }
 
 export interface LatLon { lat: number; lon: number }

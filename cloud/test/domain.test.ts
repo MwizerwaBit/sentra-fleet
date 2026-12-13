@@ -5,6 +5,7 @@ import { hashPassword, verifyPassword, sha256 } from "../src/domain/crypto";
 import { batchKey, batchToRows, clockOffset, deviceFromToken, summarize } from "../src/domain/ingest";
 import { buildOutages, silentNowReason } from "../src/domain/outages";
 import { buildTrack, lateAfterS } from "../src/domain/track";
+import { mergeEvents, mergeHistory } from "../src/domain/unsaved";
 import { DEFAULT_CONFIG } from "@sentra/protocol";
 import { normalizePlate } from "../src/domain/plate";
 import { PlaceService, placeKey, shortAddress } from "../src/domain/places";
@@ -204,5 +205,27 @@ describe("track", () => {
     const t = buildTrack(rows, DEFAULT_CONFIG, () => null, { maxPoints: 1000 });
     expect(t.length).toBeLessThanOrEqual(1010);
     expect(t.some((p) => p.ign === 0)).toBe(true);
+  });
+});
+
+describe("unsaved rows (live charts before the database write)", () => {
+  const T = (m: number) => new Date(Date.UTC(2026, 11, 13, 20, m));
+  const rec = (m: number, extra: object = {}) => ({ dev: "d", ts: T(m), receivedAt: T(m), boot: 1, seq: m, tq: 0 as const, delayS: 2,
+    lat: -1.95, lon: 30.06, speed: 10, fuelRaw: 1500, fuelFilt: 1500, ign: 1, vbat: 12.6, mode: "drv", net: "cell", ...extra });
+  const dbRow = (m: number) => ({ ts: T(m), lat: -1.95, lon: 30.06, speed: 10, sats: 9, fuel_raw: 1500, fuel_filt: 1500, ign: 1, vbat: 12.6, tq: 0, delay_s: 2 });
+  it("adds rows that are not in the database yet, in time order, without duplicates", () => {
+    const out = mergeHistory([dbRow(0), dbRow(1)], [rec(1), rec(2), rec(3)], T(0), T(10), 0);
+    expect(out.map((r) => new Date(r.ts).getUTCMinutes())).toEqual([0, 1, 2, 3]);
+    expect(out[3].fuel_filt).toBe(1500);
+  });
+  it("keeps the requested range and downsamples like the database", () => {
+    const out = mergeHistory([], [rec(1), rec(2), rec(3), rec(4, { speed: 50 }), rec(20)], T(0), T(10), 300);
+    expect(out).toHaveLength(1);                       // 20:00–20:05 bucket; 20:20 is outside the range
+    expect(out[0].speed).toBe(50);
+  });
+  it("merges events newest first", () => {
+    const db = [{ dev: "d", ts: T(1), kind: "ign_on" }];
+    const out = mergeEvents(db, [{ dev: "d", ts: T(1), kind: "ign_on" }, { dev: "d", ts: T(5), kind: "fuel_jump", data: { d: -300 } }], T(0), T(10));
+    expect(out.map((e) => e.kind)).toEqual(["fuel_jump", "ign_on"]);
   });
 });

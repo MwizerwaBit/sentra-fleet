@@ -86,6 +86,15 @@ export class DeviceHub extends DurableObject<Env> {
     await this.ctx.storage.put("cmds", cmds.slice(-20));
   }
 
+  /** Rows waiting for the next database write, so the dashboard can show them at once. */
+  async unsaved(): Promise<{ records: unknown[]; events: unknown[] }> {
+    const rows = this.sql.exec(`select kind, body from buf order by id limit 5000`).toArray();
+    return {
+      records: rows.filter((r) => r.kind === "r").map((r) => JSON.parse(r.body as string)),
+      events: rows.filter((r) => r.kind === "e").map((r) => JSON.parse(r.body as string)),
+    };
+  }
+
   /** Write buffered rows to Postgres in one go. Retries in 60 s on failure. */
   async alarm(): Promise<void> {
     const rows = this.sql.exec(`select id, kind, body from buf order by id limit 2000`).toArray();
