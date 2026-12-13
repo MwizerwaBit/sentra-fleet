@@ -16,6 +16,32 @@ export function connect(url: string): Sql {
   return postgres(url, { max: 5, fetch_types: false, prepare: true, idle_timeout: 20 });
 }
 
+/**
+ * Postgres text[] literal. Needed because the client runs with fetch_types: false (Hyperdrive),
+ * so it cannot encode JS arrays itself: always pass `${textArray(a)}::text[]`.
+ */
+export const textArray = (a: readonly string[]) => `{${a.map((s) => `"${s.replace(/["\\]/g, "\\$&")}"`).join(",")}}`;
+
+/** Reads a text[] column, which arrives as its literal ('{a,"b c"}') for the same reason. */
+export function parseTextArray(v: unknown): string[] {
+  if (Array.isArray(v)) return v.map(String);
+  if (typeof v !== "string" || v.length < 2 || v === "{}") return [];
+  const out: string[] = [];
+  let cur = "", quoted = false, inQ = false;
+  for (let i = 1; i < v.length - 1; i++) {
+    const ch = v[i];
+    if (inQ) {
+      if (ch === "\\") cur += v[++i];
+      else if (ch === '"') inQ = false;
+      else cur += ch;
+    } else if (ch === '"') { inQ = true; quoted = true; }
+    else if (ch === ",") { out.push(!quoted && cur === "NULL" ? "" : cur); cur = ""; quoted = false; }
+    else cur += ch;
+  }
+  out.push(cur);
+  return out;
+}
+
 const toDevice = (r: any): DeviceRow => ({
   id: r.id,
   name: r.name,
@@ -33,7 +59,7 @@ const toDevice = (r: any): DeviceRow => ({
 
 const toUser = (r: any): UserRow => ({
   id: r.id, email: r.email, name: r.name, role: r.role, passwordHash: r.password_hash,
-  devices: r.devices ?? [], active: r.active,
+  devices: parseTextArray(r.devices), active: r.active,
 });
 
 export class PgStore implements Store {
@@ -125,7 +151,7 @@ export class PgStore implements Store {
     // One query: for each time, the record with a fix closest in time (within 10 minutes).
     const rows = await this.sql`
       select t.i, p.lat, p.lon
-      from unnest(${times.map((t) => t.toISOString())}::timestamptz[]) with ordinality as t(ts, i)
+      from unnest(${textArray(times.map((t) => t.toISOString()))}::timestamptz[]) with ordinality as t(ts, i)
       left join lateral (
         select lat, lon from telemetry
         where device_id = ${dev} and lat is not null and ts between t.ts - interval '10 minutes' and t.ts + interval '10 minutes'
@@ -138,7 +164,7 @@ export class PgStore implements Store {
   async getPlaces(keys: string[]) {
     const out = new Map<string, Place>();
     if (!keys.length) return out;
-    const rows = await this.sql`select key, short_name, full_name, source from places where key = any(${keys})`;
+    const rows = await this.sql`select key, short_name, full_name, source from places where key = any(${textArray(keys)}::text[])`;
     for (const r of rows as any[]) out.set(r.key, { key: r.key, short: r.short_name, full: r.full_name, source: r.source });
     return out;
   }
@@ -161,7 +187,7 @@ export class PgStore implements Store {
   async create(u: Omit<UserRow, "id">) {
     const [r] = await this.sql`
       insert into users (email, name, role, password_hash, devices, active)
-      values (${u.email}, ${u.name}, ${u.role}, ${u.passwordHash}, ${u.devices}, ${u.active}) returning *`;
+      values (${u.email}, ${u.name}, ${u.role}, ${u.passwordHash}, ${textArray(u.devices)}::text[], ${u.active}) returning *`;
     return toUser(r);
   }
   async update(id: string, p: Partial<Omit<UserRow, "id">>) {
@@ -170,7 +196,7 @@ export class PgStore implements Store {
     if (p.name !== undefined) cols.name = p.name;
     if (p.role !== undefined) cols.role = p.role;
     if (p.passwordHash !== undefined) cols.password_hash = p.passwordHash;
-    if (p.devices !== undefined) cols.devices = p.devices;
+    if (p.devices !== undefined) cols.devices = textArray(p.devices);
     if (p.active !== undefined) cols.active = p.active;
     if (!Object.keys(cols).length) return;
     await this.sql`update users set ${this.sql(cols as any)} where id = ${id}`;
