@@ -72,6 +72,7 @@ def index():
         ("PlatformIO replaces Arduino IDE. You do not need Arduino IDE.", "B0, B2"),
         ("Test programs are in the project on GitHub: <code>firmware/bench</code>.", "B2 – B5, D7"),
         ("New circuit: 3 status LEDs, WIFI button, RESET button. <b>R9 (10 kΩ) on GPIO39 is necessary</b>, also without the RESET button.", "D4"),
+        ("Complete board drawing with the direction of each part, and an orientation checklist.", "D0, D5"),
         ("The firmware is Sentra Box (GitHub). Settings in <code>secrets.h</code>. The box joins the dashboard after you approve it.", "C7, C8"),
         ("Fuel calibration is in the dashboard. No upload is necessary.", "C9"),
         ("When parked, the box records every minute and sends every 10 minutes. Fuel loss or movement is sent at once.", "C10")])
@@ -180,7 +181,24 @@ def build():
         "Solder two 19-pin female header strips for the ESP32. Measure the distance between the ESP32 pin rows first (often 10 holes).",
         "Keep a free area near the board edge for the 3 LEDs and 2 buttons (step D4). The LEDs must be visible when the box is open.",
         "Fix the GPS, modem and SD modules in the box with double-sided tape. Do not tape over the antenna or the SIM slot.",
-        "Put the cable glands on the bottom side of the box."]) + fig("d4_layout", None, "Placement in the box"))
+        "Put the cable glands on the bottom side of the box."]) + fig("d4_layout", None, "Placement in the box") +
+        "<h4>Complete board: orientation</h4><p>Use this drawing to see where each section goes and which way each part faces. Steps D1 – D4 show each section in detail.</p>" +
+        fig("d0_board", None, "Complete board, orientation of each part") +
+        "<h4>Orientation checklist</h4><p>Examine each part before you solder it. A reversed part can damage the board at power-on.</p>" +
+        table(["Part", "Correct direction", "If reversed"], [
+            ("J1, J2, J3 screw terminals", "Wire openings point to the LEFT board edge (to the cable glands)", "Wires are difficult to connect"),
+            ("D1 1N5822", "Band points to the LM2596 (away from J1)", "No power to the board"),
+            ("D2 1.5KE18A (TVS)", "Band points to the +12 V line", "<b>Fuse F1 blows</b> at power-on"),
+            ("C1 1000 µF, C5 470 µF", "Stripe (−) to GND", "<b>Capacitor can burst</b>"),
+            ("LM2596 module", "IN+ / IN− to the J1 side, OUT+ / OUT− to the header pins", "<b>Module and ESP32 damaged</b>"),
+            ("U1 MCP6002", "Notch and dot (pin 1) point to the RIGHT", "U1 gets hot, fuel reading wrong"),
+            ("D3 1N5819", "Band to junction B (the GPIO34 line)", "Fuel reading always about 0"),
+            ("D4 1N5819", "Band to the 3V3 pad", "Fuel reading always about 0"),
+            ("Q1, Q2 2N3904", "Flat face to you: legs E, B, C from left to right", "Ignition or modem power key does not work"),
+            ("LEDs D5, D6, D7", "Long leg (+) to the resistor, flat side (−) to GND", "LED stays off (no damage)"),
+            ("Buttons SW1, SW2", "Use two DIAGONAL legs", "Button always pushed, or never"),
+            ("ESP32", "Antenna to the top edge, USB to the bottom. 3V3 pin = top left (antenna up)", "<b>5 V on the wrong pins: ESP32 damaged</b>"),
+            ("Modules (GPS, modem, SD)", "VCC / 5V to the 5V header, GND to GND", "<b>Module damaged</b>")]))
     b += step("D1", "Solder the power section", box("caution", "Install D1 and D2 in the correct direction. The band is the cathode. If D2 is reversed, the fuse blows at power-on.") + steps([
         "Solder terminal block J1 (+12V, GND) at the board edge.",
         "Solder D1 (1N5822). The band points to the LM2596 (away from J1).",
@@ -226,6 +244,7 @@ def build():
         box("note", "The LEDs are off in normal operation. This saves power and keeps the box discreet. See <a href='troubleshoot.html#t-led'>LED meanings</a>."))
     b += step("D5", "Inspect the board before power-on", steps([
         "Examine each joint with a light. Remove solder bridges.",
+        "Compare each part with the <a href='#D0'>orientation checklist</a> (step D0).",
         "Set the multimeter to Ω. Do the measurements in the table with no power on the board."]) +
         table(["Measure between", "Correct value", "If incorrect"], [
             ("J1 +12V and GND", "More than 1 kΩ (C1 charges, value increases)", "Short circuit: examine D2 direction and solder bridges"),

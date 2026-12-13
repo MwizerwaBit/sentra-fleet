@@ -63,3 +63,4 @@ footer{color:var(--mut);font-size:13px;text-align:center;padding:20px}
 .progress{height:6px;background:#ead7d7;border-radius:4px;overflow:hidden;margin:8px 0 2px}
 .progress i{display:block;height:100%;width:0;background:var(--m);transition:width .3s}
 @media print{header.top,.pager,.step label.done{display:none}.fig .view{display:block!important}.step{break-inside:avoid}}
+.step h4{font-size:16px;margin:20px 0 6px;color:var(--m)}

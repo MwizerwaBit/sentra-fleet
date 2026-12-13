@@ -387,6 +387,101 @@ def d4_leds():
     body += txt(520, yg + 40, "Button pressed = LOW. GPIO39 has no internal pull-up: R9 is necessary, also without SW2.", 8.5, "#333", "start")
     save("d4_leds_sch", S.sch_doc(1000, 400, body, "Status LEDs and service buttons", "Sheet 4/4"))
 
+def d0_board():
+    """Whole main board: where each section goes and which way each polarized part faces (not to scale)."""
+    def ot(x, y, t):   # orientation note
+        return tag(x, y, t, fill="#fff7d6", stroke="#9a5b00", color="#7a4a00", size=7.5)
+    def zone(x, y, w, h, t):
+        return rect(x, y, w, h, "rgba(128,0,0,.07)", MAROON, 1.4, 8, 'stroke-dasharray="6 3"') + txt(x + 10, y + 16, t, 9.5, MAROON, "start", "bold")
+    def pad(x, y, lab):
+        return solder_dot(x, y) + tag(x + 10 + len(lab) * 3.2, y, lab)
+    b = heading(20, 30, "Complete board · orientation (top view, part side up, not to scale)",
+                "Vehicle wires enter at the LEFT edge. LEDs and buttons at the BOTTOM edge. ESP32 antenna to the TOP edge. Yellow tags = which way the part faces.")
+    b += perfboard(40, 76, 820, 610)
+    # ---- D1 power
+    b += zone(70, 92, 600, 160, "D1 POWER")
+    j, jp = screw_terminal(46, 130, ["+12V", "GND"])
+    b += j + txt(56, 122, "J1", 8, MAROON, weight="bold")
+    b += trace([(64, 138), (100, 138)]) + diode(100, 138, 160, 138, "1N5822") + trace([(160, 138), (372, 138)])
+    b += txt(130, 124, "D1", 7.5, "#111", weight="bold") + ot(130, 160, "band → LM2596")
+    b += trace([(64, 154), (82, 154), (82, 232), (520, 232)])
+    b += diode(210, 225, 210, 150, "TVS") + txt(226, 192, "D2", 7.5, "#111", "start", "bold") + ot(210, 112, "band ↑ to +12 V")
+    b += trace([(210, 138), (210, 150)]) + trace([(210, 225), (210, 232)])
+    b += electrolytic(268, 186, 14, (268, 150), (268, 222)) + trace([(268, 138), (268, 150)]) + trace([(268, 222), (268, 232)])
+    b += txt(290, 180, "C1", 7.5, "#111", "start", "bold") + ot(300, 246, "stripe (−) ↓ GND")
+    b += trace([(330, 138), (330, 148)]) + resistor(330, 148, 330, 182, "10k") + resistor(330, 188, 330, 222, "2.2k") + trace([(330, 222), (330, 232)])
+    b += txt(344, 166, "R7", 7.5, "#111", "start", "bold") + txt(344, 208, "R8", 7.5, "#111", "start", "bold")
+    b += trace([(330, 182), (330, 188)])
+    lm, lp = lm2596(430, 126)
+    b += lm + trace([(372, 138), lp["IN+"]]) + trace([(520, 232), (418, 232), (418, lp["IN-"][1]), lp["IN-"]])
+    b += ot(505, 112, "IN ← J1 side · OUT → header pins")
+    hp, _ = male_header(604, 120, 4, ["5V"] * 4)
+    hg, _ = male_header(604, 180, 4, ["GND"] * 4)
+    b += hp + hg + trace([lp["OUT+"], (592, lp["OUT+"][1]), (592, 120), (604, 120)]) + trace([lp["OUT-"], (592, lp["OUT-"][1]), (592, 180), (604, 180)])
+    b += solder_dot(330, 185) + wire([(330, 185), (352, 185)], "brown", 2.5) + tag(390, 185, "→ GPIO35")
+    # ---- D2 fuel
+    b += zone(70, 270, 430, 150, "D2 FUEL INPUT")
+    j, jp = screw_terminal(46, 300, ["FUEL", "SGND"])
+    b += j + txt(56, 292, "J2", 8, MAROON, weight="bold")
+    b += trace([(64, 308), (100, 308)]) + resistor(100, 308, 160, 308, "100k") + txt(130, 296, "R1", 7.5, "#111", weight="bold")
+    b += trace([(160, 308), (200, 308)]) + resistor(180, 318, 180, 378, "22k") + trace([(180, 308), (180, 318)]) + txt(194, 352, "R2", 7.5, "#111", "start", "bold")
+    b += trace([(64, 324), (76, 324), (76, 400), (470, 400)]) + trace([(180, 378), (180, 400)])
+    ux, uy = 263, 341   # DIP-8, notch RIGHT: pin 1 top right, 1-4 along the top (right to left), 5-8 along the bottom (left to right)
+    b += rect(ux, uy, 46, 26, "url(#gBlk)", "#000", 1, 2) + path(f"M{ux+46},{uy+9} A4,4 0 0 0 {ux+46},{uy+17}", "#555", 1, "#444")
+    b += circ(ux + 40, uy + 6, 2, "#555") + txt(ux + 21, uy + 16, "MCP6002", 6, "#ddd")
+    for i in range(4):
+        px = ux + 38 - i * 10
+        b += rect(px - 2, uy - 6, 4, 6, "#c0c0c0") + txt(px, uy - 9, str(i + 1), 6.5, "#111")
+        qx = ux + 8 + i * 10
+        b += rect(qx - 2, uy + 26, 4, 6, "#c0c0c0") + txt(qx, uy + 41, str(5 + i), 6.5, "#111")
+    b += ot(286, 316, "notch / dot (pin 1) → RIGHT") + txt(286, 394, "U1 MCP6002", 7.5, "#111", weight="bold")
+    b += trace([(200, 308), (230, 308), (230, 340), (256, 340)])
+    b += trace([(309, 354), (340, 354)]) + resistor(340, 354, 392, 354, "1k") + txt(366, 342, "R3", 7.5, "#111", weight="bold")
+    b += diode(410, 392, 410, 362, "1N5819") + diode(440, 362, 440, 300, "1N5819") + trace([(392, 354), (440, 354)])
+    b += txt(398, 380, "D3", 7.5, "#111", "end", "bold") + txt(452, 330, "D4", 7.5, "#111", "start", "bold")
+    b += ot(395, 418, "D3 band ↑ to B") + ot(452, 288, "D4 band ↑ to 3V3")
+    b += solder_dot(440, 354) + wire([(440, 354), (520, 354)], "white", 2.5) + tag(560, 354, "→ GPIO34")
+    b += solder_dot(440, 300) + wire([(440, 300), (520, 300)], "purple", 2.5) + tag(560, 300, "3V3 pad")
+    # ---- D3 ignition
+    b += zone(70, 438, 430, 120, "D3 IGNITION + POWER KEY")
+    j, jp = screw_terminal(46, 470, ["ACC", "SPARE"])
+    b += j + txt(56, 462, "J3", 8, MAROON, weight="bold")
+    b += trace([(64, 478), (100, 478)]) + resistor(100, 478, 160, 478, "10k") + txt(130, 466, "R4", 7.5, "#111", weight="bold")
+    b += resistor(180, 486, 180, 540, "10k") + trace([(160, 478), (210, 478)]) + trace([(180, 478), (180, 486)]) + txt(194, 520, "R5", 7.5, "#111", "start", "bold")
+    q1, q1p = to92(230, 474, "Q1")
+    q2, q2p = to92(360, 474, "Q2")
+    b += q1 + q2 + ot(295, 512, "flat face ↓ · legs E B C")
+    b += trace([(210, 478), (210, 486), q1p["B"]])
+    b += solder_dot(*q1p["C"]) + wire([q1p["C"], (q1p["C"][0], 455), (520, 455)], "pink", 2.5) + tag(560, 455, "→ GPIO32")
+    b += resistor(400, 520, 460, 520, "10k") + txt(430, 508, "R6", 7.5, "#111", weight="bold") + trace([q2p["B"], (q2p["B"][0], 520), (400, 520)])
+    b += solder_dot(460, 520) + wire([(460, 520), (520, 520)], "lblue", 2.5) + tag(560, 520, "→ GPIO4")
+    b += solder_dot(*q2p["C"]) + wire([q2p["C"], (q2p["C"][0] + 10, 495), (520, 495)], "orange", 2.5) + tag(568, 495, "→ modem PWR")
+    # ---- D4 LEDs and buttons (bottom edge)
+    b += zone(70, 576, 760, 100, "D4 LEDs + BUTTONS (bottom edge, visible)")
+    for i, (col, lab, gpio) in enumerate([("#e53935", "D5", "GPIO27"), ("#1e88e5", "D6", "GPIO14"), ("#43a047", "D7", "GPIO13")]):
+        x = 100 + i * 150
+        b += tag(x + 10, 606, gpio) + resistor(x - 10, 630, x + 40, 630, "1k") + led_top(x + 50, 630, x + 70, col, lab)
+    b += ot(250, 664, "LED long leg (+) ← resistor · flat side (−) → GND")
+    b += tact(540, 616, "SW1 WIFI → GPIO33") + tact(640, 616, "SW2 RESET → VN")
+    b += resistor(740, 600, 740, 656, "10k") + txt(754, 630, "R9 VN → 3V3", 7.5, "#111", "start", "bold")
+    b += ot(620, 664, "use DIAGONAL legs")
+    # ---- ESP32
+    es, ep = esp32(700, 120, highlight=("3V3", "VN", "34", "35", "32", "33", "27", "14", "13", "GND", "5V", "4", "25", "26", "16", "17", "23", "19", "18", "5"))
+    b += es + ot(760, 100, "antenna ↑ (top edge)") + ot(760, 476, "USB ↓ · 3V3 pin top-left")
+    b += wire([(626, 120), (676, 120), (676, ep["L:5V"][1]), ep["L:5V"]], "red", 2.5)
+    b += wire([(632, 180), (686, 180), (686, ep["L:GND"][1]), ep["L:GND"]], "black", 2.5)
+    b += legend(560, 700, [("red", "+5 V"), ("black", "GND"), ("purple", "3.3 V")]) if False else ""
+    b += note(60, 705, "Signal pads (white tags) go to the ESP32 pins with the same name. 5V / GND: header pins next to the LM2596. Detail of each section: steps D1 – D4.", size=8.5)
+    # ---- modules outside the board
+    m1, _ = neo6m(900, 120)
+    m2, _ = air780(892, 245)
+    m3, _ = sdmod(900, 400)
+    b += m1 + m2 + m3
+    for y, t in [(200, "GPS: TX→25 · RX→26 · VCC 5V"), (342, "Modem: TX→16 · RX→17 · PWR→Q2"), (355, "5V from LM2596 · C5 + C6 at its pins"), (480, "SD: MOSI 23 · MISO 19 · SCK 18 · CS 5")]:
+        b += txt(950, y, t, 7.5, "#333", weight="bold")
+    b += txt(950, 100, "In the box, next to the board", 8.5, MAROON, weight="bold")
+    save("d0_board", svg_doc(1060, 720, b, title="Complete board orientation"))
+
 def d4_layout():
     """Board placement overview on the 8x12 cm board + modules in the box."""
     b = heading(20, 30, "D0 · Placement in the box", "Main board 8 × 12 cm. Modules fixed with double-sided tape.")
@@ -398,6 +493,7 @@ def d4_layout():
     zones = [(bx + 10, by + 10, 220, 120, "D1 POWER", "J1 · D1 · D2 · C1 · R7/R8 · LM2596"),
              (bx + 10, by + 140, 220, 100, "D2 FUEL INPUT", "J2 · R1 R2 · U1 · R3 · C2–C4 · D3 D4"),
              (bx + 10, by + 250, 220, 60, "D3 IGNITION + PWR KEY", "J3 · R4–R6 · Q1 · Q2"),
+             (bx + 236, by + 170, 68, 140, "D4", "LEDs · buttons"),
              ]
     for x, y, w, h, t, s in zones:
         b += rect(x, y, w, h, "rgba(128,0,0,.10)", MAROON, 1.5, 6, 'stroke-dasharray="5 3"')
@@ -641,7 +737,7 @@ def c5_final():
 
 def all_():
     b1_lm2596(); b2_usb(); b3_gps(); b4_modem(); b5_sd()
-    d1_power(); d2_fuel(); d3_ignition(); d4_leds(); d4_layout(); d5_wiring(); full_schematic(); d6_test()
+    d0_board(); d1_power(); d2_fuel(); d3_ignition(); d4_leds(); d4_layout(); d5_wiring(); full_schematic(); d6_test()
     c1_radio(); c2_meter(); c3_splice(); c4_route(); c5_final()
     return FILES
 
