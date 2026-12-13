@@ -446,10 +446,10 @@ def code():
     b += box("note", "This zip also has a copy of the test programs in <code>code/bench</code> (with <code>code/include/board.h</code>). Use the GitHub version when you can.")
     b += '<h2 id="bench">Test programs</h2>' + cmd("cd sentra-fleet/firmware/bench", "pio run -e <test> -t upload -t monitor")
     b += table(["&lt;test&gt;", "Step", "Function"], [
-        ('<a href="code/bench/src/gps_test.cpp">gps</a>', "B3", "Shows raw GPS data, satellites, HDOP and position."),
-        ('<a href="code/bench/src/modem_test.cpp">modem</a>', "B4", "Sends the basic AT commands. Then you can type AT commands."),
-        ('<a href="code/bench/src/sd_test.cpp">sd</a>', "B5", "Writes and reads a test file."),
-        ('<a href="code/bench/src/inputs_test.cpp">inputs</a>', "D7", "Fuel input, battery voltage, ignition, LEDs, buttons. Type p for a modem power-key pulse.")])
+        (f'<a href="{REPO}/blob/main/firmware/bench/src/gps_test.cpp">gps</a>', "B3", "Shows raw GPS data, satellites, HDOP and position."),
+        (f'<a href="{REPO}/blob/main/firmware/bench/src/modem_test.cpp">modem</a>', "B4", "Sends the basic AT commands. Then you can type AT commands."),
+        (f'<a href="{REPO}/blob/main/firmware/bench/src/sd_test.cpp">sd</a>', "B5", "Writes and reads a test file."),
+        (f'<a href="{REPO}/blob/main/firmware/bench/src/inputs_test.cpp">inputs</a>', "D7", "Fuel input, battery voltage, ignition, LEDs, buttons. Type p for a modem power-key pulse.")])
     b += '<h2 id="secrets">Settings in secrets.h (step C8)</h2>'
     b += table(["Setting", "Example", "Use"], [
         ("SENTRA_SERVER_URL", "https://sentra-api.&lt;name&gt;.workers.dev", "API address. No / at the end."),
